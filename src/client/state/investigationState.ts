@@ -1,16 +1,27 @@
 import type {
   PublicCaseData,
   PublicDiscoveredContradiction,
+  PublicRevealedHint,
   PublicTimelineEvent,
 } from '../../shared/types/case';
 import type {
   ContradictionEvaluationResponse,
   CurrentCaseResponse,
+  FinalVerdictResult,
   InspectEvidenceResponse,
+  LeaderboardResponse,
   PlayerProgress,
+  RequestHintResponse,
+  SubmitAccusationResponse,
 } from '../../shared/types/session';
 
-export type InvestigationTab = 'briefing' | 'evidence' | 'suspects' | 'board';
+export type InvestigationTab =
+  | 'briefing'
+  | 'evidence'
+  | 'suspects'
+  | 'board'
+  | 'accuse'
+  | 'leaderboard';
 
 export type InspectNotice = {
   evidenceId: string;
@@ -50,22 +61,47 @@ export type ContradictionFeedback =
       message: string;
     };
 
+export type AccusationErrorState = {
+  status: number;
+  code: string | undefined;
+  message: string;
+};
+
+export type HintErrorState = {
+  status: number;
+  code: string | undefined;
+  message: string;
+};
+
 export type InvestigationState = {
   status: 'loading' | 'ready' | 'error';
   loadError: string | null;
   isAuthenticated: boolean;
   caseData: PublicCaseData | null;
   progress: PlayerProgress | null;
+  finalVerdict: FinalVerdictResult | null;
   activeTab: InvestigationTab;
   selectedEvidenceId: string | null;
   selectedSuspectId: string | null;
   boardStatementId: string | null;
   boardEvidenceId: string | null;
+  accuseSuspectId: string | null;
+  accuseEvidenceIds: readonly string[];
   inspectingEvidenceId: string | null;
   inspectError: InspectErrorState | null;
   lastInspectNotice: InspectNotice | null;
   submittingContradiction: boolean;
   contradictionFeedback: ContradictionFeedback | null;
+  requestingHint: boolean;
+  hintError: HintErrorState | null;
+  lastUnlockedHintId: string | null;
+  submittingAccusation: boolean;
+  accusationError: AccusationErrorState | null;
+  leaderboardStatus: 'idle' | 'loading' | 'ready' | 'error';
+  leaderboard: LeaderboardResponse | null;
+  leaderboardError: string | null;
+  leaderboardOffset: number;
+  leaderboardLimit: number;
   isSyncingProgress: boolean;
 };
 
@@ -97,7 +133,20 @@ export type InvestigationAction =
       type: 'CONTRADICT_ERROR';
       error: { status: number; code: string | undefined; message: string };
     }
-  | { type: 'CLEAR_CONTRADICT_FEEDBACK' };
+  | { type: 'CLEAR_CONTRADICT_FEEDBACK' }
+  | { type: 'HINT_REQUEST_START' }
+  | { type: 'HINT_REQUEST_SUCCESS'; payload: RequestHintResponse }
+  | { type: 'HINT_REQUEST_ERROR'; error: HintErrorState }
+  | { type: 'CLEAR_HINT_ERROR' }
+  | { type: 'SELECT_ACCUSE_SUSPECT'; suspectId: string | null }
+  | { type: 'TOGGLE_ACCUSE_EVIDENCE'; evidenceId: string }
+  | { type: 'ACCUSE_START' }
+  | { type: 'ACCUSE_SUCCESS'; payload: SubmitAccusationResponse }
+  | { type: 'ACCUSE_ERROR'; error: AccusationErrorState }
+  | { type: 'CLEAR_ACCUSE_ERROR' }
+  | { type: 'LEADERBOARD_LOAD_START'; offset: number }
+  | { type: 'LEADERBOARD_LOAD_SUCCESS'; payload: LeaderboardResponse }
+  | { type: 'LEADERBOARD_LOAD_ERROR'; message: string };
 
 export const createInitialInvestigationState = (): InvestigationState => ({
   status: 'loading',
@@ -105,16 +154,29 @@ export const createInitialInvestigationState = (): InvestigationState => ({
   isAuthenticated: false,
   caseData: null,
   progress: null,
+  finalVerdict: null,
   activeTab: 'briefing',
   selectedEvidenceId: null,
   selectedSuspectId: null,
   boardStatementId: null,
   boardEvidenceId: null,
+  accuseSuspectId: null,
+  accuseEvidenceIds: [],
   inspectingEvidenceId: null,
   inspectError: null,
   lastInspectNotice: null,
   submittingContradiction: false,
   contradictionFeedback: null,
+  requestingHint: false,
+  hintError: null,
+  lastUnlockedHintId: null,
+  submittingAccusation: false,
+  accusationError: null,
+  leaderboardStatus: 'idle',
+  leaderboard: null,
+  leaderboardError: null,
+  leaderboardOffset: 0,
+  leaderboardLimit: 20,
   isSyncingProgress: false,
 });
 
@@ -177,6 +239,18 @@ export const findExistingDiscoveredPair = (
   );
 };
 
+export const mergeRevealedHints = (
+  existing: readonly PublicRevealedHint[],
+  incoming: PublicRevealedHint
+): readonly PublicRevealedHint[] => {
+  const byId = new Map<string, PublicRevealedHint>();
+  for (const item of existing) {
+    byId.set(item.id, item);
+  }
+  byId.set(incoming.id, incoming);
+  return Array.from(byId.values()).sort((a, b) => a.order - b.order);
+};
+
 export const investigationReducer = (
   state: InvestigationState,
   action: InvestigationAction
@@ -191,6 +265,8 @@ export const investigationReducer = (
 
     case 'LOAD_SUCCESS': {
       const { caseData, progress, isAuthenticated } = action.payload;
+      const finalVerdict = action.payload.finalVerdict ?? null;
+      const isInitialLoad = state.caseData === null;
       const defaultSuspectId = caseData.suspects[0]?.id ?? null;
       const validSelectedSuspect =
         state.selectedSuspectId &&
@@ -210,6 +286,9 @@ export const investigationReducer = (
         isAuthenticated,
         caseData,
         progress,
+        finalVerdict,
+        activeTab:
+          isInitialLoad && finalVerdict !== null ? 'accuse' : state.activeTab,
         selectedSuspectId: validSelectedSuspect,
         selectedEvidenceId: validSelectedEvidence,
       };
@@ -470,5 +549,144 @@ export const investigationReducer = (
 
     case 'CLEAR_CONTRADICT_FEEDBACK':
       return { ...state, contradictionFeedback: null };
+
+    case 'HINT_REQUEST_START':
+      return {
+        ...state,
+        requestingHint: true,
+        hintError: null,
+      };
+
+    case 'HINT_REQUEST_SUCCESS': {
+      const { hint, progress } = action.payload;
+      const nextCaseData = state.caseData
+        ? {
+            ...state.caseData,
+            revealedHints: mergeRevealedHints(
+              state.caseData.revealedHints,
+              hint
+            ),
+          }
+        : null;
+      return {
+        ...state,
+        caseData: nextCaseData,
+        progress,
+        requestingHint: false,
+        hintError: null,
+        lastUnlockedHintId: hint.id,
+      };
+    }
+
+    case 'HINT_REQUEST_ERROR':
+      return {
+        ...state,
+        requestingHint: false,
+        hintError: action.error,
+        progress:
+          action.error.status === 409 &&
+          action.error.code === 'CASE_LOCKED' &&
+          state.progress
+            ? { ...state.progress, isLocked: true }
+            : state.progress,
+      };
+
+    case 'CLEAR_HINT_ERROR':
+      return { ...state, hintError: null };
+
+    case 'SELECT_ACCUSE_SUSPECT':
+      return {
+        ...state,
+        accuseSuspectId: action.suspectId,
+        accusationError: null,
+      };
+
+    case 'TOGGLE_ACCUSE_EVIDENCE': {
+      const exists = state.accuseEvidenceIds.includes(action.evidenceId);
+      if (exists) {
+        return {
+          ...state,
+          accuseEvidenceIds: state.accuseEvidenceIds.filter(
+            (id) => id !== action.evidenceId
+          ),
+          accusationError: null,
+        };
+      }
+      if (state.accuseEvidenceIds.length >= 2) {
+        return state;
+      }
+      return {
+        ...state,
+        accuseEvidenceIds: [...state.accuseEvidenceIds, action.evidenceId],
+        accusationError: null,
+      };
+    }
+
+    case 'ACCUSE_START':
+      return {
+        ...state,
+        submittingAccusation: true,
+        accusationError: null,
+      };
+
+    case 'ACCUSE_SUCCESS':
+      return {
+        ...state,
+        submittingAccusation: false,
+        accusationError: null,
+        finalVerdict: action.payload.verdict,
+        progress: action.payload.progress,
+        activeTab: 'accuse',
+      };
+
+    case 'ACCUSE_ERROR':
+      return {
+        ...state,
+        submittingAccusation: false,
+        accusationError: action.error,
+        progress:
+          action.error.status === 409 && state.progress
+            ? { ...state.progress, isLocked: true }
+            : state.progress,
+      };
+
+    case 'CLEAR_ACCUSE_ERROR':
+      return { ...state, accusationError: null };
+
+    case 'LEADERBOARD_LOAD_START':
+      return {
+        ...state,
+        leaderboardStatus: 'loading',
+        leaderboardError: null,
+        leaderboardOffset: action.offset,
+      };
+
+    case 'LEADERBOARD_LOAD_SUCCESS': {
+      const { payload } = action;
+      const syncedVerdict =
+        state.finalVerdict && payload.currentPlayer
+          ? {
+              ...state.finalVerdict,
+              rank: payload.currentPlayer.rank,
+              totalRankedPlayers: payload.totalPlayers,
+            }
+          : state.finalVerdict;
+      return {
+        ...state,
+        leaderboardStatus: 'ready',
+        leaderboard: payload,
+        leaderboardError: null,
+        leaderboardOffset: payload.offset,
+        leaderboardLimit: payload.limit,
+        finalVerdict: syncedVerdict,
+      };
+    }
+
+    case 'LEADERBOARD_LOAD_ERROR':
+      return {
+        ...state,
+        leaderboardStatus: 'error',
+        leaderboardError: action.message,
+      };
   }
 };

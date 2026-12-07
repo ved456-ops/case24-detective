@@ -1,44 +1,57 @@
 # CASE 24 — The Daily Detective
 
-**Tagline:** Every day, one mystery. Every clue matters. One chance to uncover the truth.
+**Tagline:** *Every day, one mystery. Every clue matters. One chance to uncover the truth.*
 
-A Reddit Devvit Web detective investigation game built for **Reddit's Game of the Day Hackathon 2026**.
+A tactile neo-noir detective mystery game built on **Reddit Devvit Web** (**React 19 + TypeScript + Tailwind CSS 4 + Hono + Devvit Redis**), featuring **Episode #01: THE 9:17 CASE**.
 
-## Current Stage
+---
 
-**Phase 1 — Devvit Technical Foundation** *(Local foundation verified; live Reddit playtest pending `devvit login` & subreddit confirmation)*.
+## Features
 
-- **Dual Entrypoints:** Lightweight 2D inline cover (`src/client/splash.html` / `splash.tsx`) transitioning via `requestExpandedMode()` into the responsive mobile-first expanded workspace (`src/client/game.html` / `game.tsx`).
-- **Backend Framework:** **Hono** (`hono` + `@hono/node-server` + `@devvit/web/server`) exposing `GET /api/health`, Moderator Menu post creator (`/internal/menu/post-create`), and app-install trigger (`/internal/triggers/on-app-install`).
-- **Visual System:** Restrained Noir design tokens (`src/client/styles/noir.css`) with 100% self-hosted latin-subset `@fontsource` fonts (`Playfair Display`, `Inter`, `JetBrains Mono`) and zero external CDN dependencies.
+- **4-Act Interactive Game Title Screen (`splash.html`):**
+  - Embossed noir title menu, animated rain streaks, 3D cursor-tilting **Classified File** folder that hinges open as you scroll, scroll-scrubbed SVG red-string corkboard, and circular iris portal into Cleanroom Lab 4.
+- **Cinematic Classified File Opening & Point-and-Click Crime Scene (`game.html`):**
+  - 3D manila folder reveal into an interactive **Cleanroom Lab 4** stage with swirling cryo-mist, clickable room hotspots (`E1`–`E6`), and RPG typewriter speech bubbles above the three suspects.
+- **Tactile Detective Desk & Red-String Corkboard:**
+  - Raised Manila folder tabs, wax-sealed physical **Clue Envelopes (`E1`–`E6`)**, Polaroid suspect dossiers, and a wooden-framed **Red-String Corkboard** for catching lies.
+- **Server-Authoritative Gameplay Engine (Hono + Devvit Redis):**
+  - Zero solution or uninspected clue leaks in client bundles (`sanitizer.ts`).
+  - Sequential **3-Level Progressive Hint System** (`-15` pts precision penalty per hint).
+  - **1,000-Point Detective Scoring & Full Case Reveal** (`Grade S / A / B / C`) locked atomically per player.
+  - **Redis ZSET Leaderboard** & spoiler-free detective results sharing.
+- **Always-On Procedural Web Audio Noir Soundtrack (`Noir FM`):**
+  - 100% local, zero external URLs, Devvit CSP-compliant D-minor detective underscore, rain ambience, and tactile paper/stamp UI sound effects.
 
-## Requirements
+---
 
-- **Node.js `>=24.0.0`** (verified locally on `v24.15.0`)
-- **Reddit Developer Account** (`npx.cmd devvit login`)
-- **Public Test Subreddit (<200 members)** for live Devvit playtesting
+## Tech Stack
 
-## Local Commands (Windows PowerShell)
+- **Platform:** Reddit Devvit Web (`@devvit/web`, `@devvit/redis`)
+- **Frontend:** React 19, TypeScript, Tailwind CSS 4, Vite 8, self-hosted `@fontsource` fonts
+- **Backend:** Hono (`src/server/`)
+- **Testing:** Node.js native test runner (`72` unit, SSR UI, canonical consistency, and integration tests)
+
+---
+
+## Commands (Windows PowerShell)
 
 ```powershell
 # Install dependencies
 npm.cmd install
 
-# Run Hono unit tests
+# Run all 72 unit & integration tests
 npm.cmd run test:unit
 
-# Type-check all project references
+# Type-check all TypeScript project references
 npm.cmd run test:types
 
 # Lint TypeScript and React sources
 npm.cmd run lint
 
-# Build Devvit client and server bundles (dist/client & dist/server)
+# Build production Devvit client & server bundles (dist/client & dist/server)
 npm.cmd run build
 
-# Authenticate with Reddit Developer Platform
+# Authenticate with Reddit Developer Platform & playtest live
 npx.cmd devvit login
-
-# Start live Devvit playtest in a test subreddit (<200 members)
 npx.cmd devvit playtest <your-test-subreddit>
 ```

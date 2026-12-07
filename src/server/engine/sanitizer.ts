@@ -12,6 +12,7 @@ import type {
   PlayerProgress,
 } from '../../shared/types/session';
 import type { ServerCaseDefinition, ServerEvidenceItem } from '../cases/types';
+import { getSequentialHintSnapshot } from './hints.ts';
 
 export const createEmptyInvestigationState = (
   caseId: string
@@ -217,5 +218,7 @@ export const sanitizeCaseForPlayer = (
     evidence,
     timeline,
     discoveredContradictions: discoveredContradictionsList,
+    revealedHints: getSequentialHintSnapshot(caseDef, state).revealedHints,
+    hintPenaltyPoints: caseDef.solution.scoringRules.hintPenaltyPoints,
   };
 };

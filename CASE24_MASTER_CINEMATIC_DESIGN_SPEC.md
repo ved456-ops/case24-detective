@@ -18,7 +18,7 @@
 | **Target Platform** | Reddit Developer Platform (**Devvit Web**) |
 | **Devvit App Slug** | `case24-detective` (locked in `devvit.json`) |
 | **Backend Framework** | **Hono** (`hono` + `@hono/node-server` + `@devvit/web/server`) |
-| **Visual Direction** | **Cinematic Detective Experience** (Hybrid 3D Noir Environment + Accessible 2D Overlays + Full 2D Noir Fallback) |
+| **Visual Direction** | **Cinematic Detective Experience** (Hybrid 3D Noir Environment + Accessible 2D Overlays + 2D Noir Fallback — Phase 4 2D workspace implemented locally; proposed cinematic 2D fallback enhancements not yet implemented) |
 | **Design Priority** | **Immersion First** (grounded on the verified server-authoritative single-case MVP) |
 | **Opening Sequence** | **The Classified Case Briefing** (7-beat cinematic intro into the Detective's Office) |
 
@@ -40,23 +40,23 @@ The core experience fuses four pillars:
 1. **Atmosphere & Physical Presence:** A compact, moody 3D nocturnal detective's office lit by warm tungsten desk lamps against cold blue window shadows, subtle rain/room tone, and tangible physical anchors for every suspect and exhibit.
 2. **Directed Cinematography:** Smooth, deterministic camera transitions (`CameraDirector`) guide the player's eye from a classified case folder to a UV forensic tray, an interrogated suspect's expression, or the red-string investigation wall—without disorienting free-camera navigation.
 3. **Tactile Deduction:** Examining exhibits unseals real forensic documents on muted parchment surfaces; exposing lies snaps taut red strings across the wall-mounted Investigation Board.
-4. **Effortless Readability & Universal Playability:** Every word of testimony, every timestamp, and every control lives inside crisp, accessible React 2D overlays—backed by a guaranteed, complete **2D Noir Fallback** so zero players are ever locked out by WebGL or device constraints.
+4. **Effortless Readability & Universal Playability:** Every word of testimony, every timestamp, and every control lives inside crisp, accessible React 2D overlays—backed by the already-implemented Phase 4 2D Noir workspace as the verified local baseline, plus optional **proposed (not yet implemented)** cinematic 2D fallback enhancements, so zero players are ever locked out by WebGL or device constraints.
 
 ### A.2 Current 2D Dashboard Workspace vs. Proposed Cinematic Experience
 
-| Dimension | Current Phase 4 2D Workspace (Implemented Locally) | Proposed Cinematic Detective Experience |
+| Dimension | Current Phase 4 2D Workspace (Already Implemented Locally) | Proposed Cinematic Detective Experience (`Proposed — Not Yet Implemented`) |
 | :--- | :--- | :--- |
-| **Entry Experience (`game.html`)** | Opens directly onto a tabbed `Briefing` page with metadata cards and navigation tabs. | Opens into a dramatic 7-beat **Classified Case Briefing** (dark screen, desk lamp fade-in, animated classified folder reveal, `OPEN CASE FILE` camera glide into the Detective's Office). |
+| **Entry Experience (`game.html`)** | Opens directly onto a tabbed `Briefing` page with metadata cards and navigation tabs. | Opens into a dramatic 7-beat **Classified Case Briefing** (dark screen, desk lamp fade-in, animated classified folder reveal, `OPEN CASE FILE` camera transition into the Detective's Office). |
 | **Primary Navigation Paradigm** | Flat top/bottom page tabs (`Briefing`, `Evidence`, `Suspects`, `Board`) swapping full-screen panels. | Spatial **Detective's Office** hub with four physical interaction zones (`Detective's Desk / Evidence Table`, `Investigation Wall`, `Interrogation Area`, `Vault B Display Alcove`) navigated via sleek zone controls and smooth predefined camera transitions. |
-| **Evidence Examination (`E1–E6`)** | 2D card grid opening a full-width forensic report screen. | Camera glides smoothly to the physical prop on the forensic desk or Vault B alcove (e.g., 365nm UV lamp illuminating Sarah's portfolio for `E4`, illuminated IT terminal for `E5`, Vault B cutaway for `E3`) while the crisp parchment forensic sheet opens cleanly beside/below it. |
-| **Suspect Interrogation** | Tabbed suspect profile cards + testimony list. | Camera frames the seated suspect across the lamp-lit interrogation desk with subtle breathing/posture shifts and lighting tension that intensifies only when the server confirms contradictions; 2D dialogue overlays keep all nine statements effortless to compare. |
-| **Red-String Investigation Board** | Stacked 2D selection cards and SVG connectors on a dotted pinboard surface. | Camera pulls cleanly square to the wall-mounted slate/cork **Investigation Wall**; verified links animate taut crimson twine between pinned testimony notes and exhibit cards, preserving full reload persistence. |
-| **Sensory Atmosphere** | Silent static 2D Noir CSS surfaces. | Subtle film grain, warm amber vs. cold blue noir lighting, restrained ambient soundscape (rain, clock tick, paper rustle, pin snap — unlocked on user gesture with mute control). |
-| **Role of Existing Phase 4 UI** | Standalone primary app. | Preserved intact as **Tier 3: Complete 2D Noir Fallback** and its `caseApi` / `useInvestigation` logic powers every 3D & 2D state identically. |
+| **Evidence Examination (`E1–E6`)** | 2D card grid opening a full-width forensic report screen. | Predefined camera transition to the physical prop on the forensic desk or Vault B alcove (e.g., 365nm UV lamp illuminating Sarah's portfolio for `E4`, illuminated IT terminal for `E5`, Vault B cutaway for `E3`) while the crisp parchment forensic sheet opens cleanly beside/below it. |
+| **Suspect Interrogation** | Tabbed suspect profile cards + testimony list. | Predefined camera transition framing the seated suspect across the lamp-lit interrogation desk with subtle breathing/posture shifts and lighting tension that intensifies only when the server confirms contradictions; 2D dialogue overlays keep all nine statements effortless to compare. |
+| **Red-String Investigation Board** | Stacked 2D selection cards and SVG connectors on a dotted pinboard surface. | Predefined camera transition square to the wall-mounted slate/cork **Investigation Wall**; verified links animate taut crimson twine between pinned testimony notes and exhibit cards, preserving full reload persistence. |
+| **Sensory Atmosphere** | Silent static 2D Noir CSS surfaces. | Subtle film grain, warm amber vs. cold blue noir lighting, restrained ambient soundscape (rain, clock tick, paper rustle, pin snap — unlocked on user gesture with mute control; audio in Reddit WebViews **`UNVERIFIED — REQUIRES LIVE DEVVIT TESTING`**). |
+| **2D Fallback Baseline vs. Proposed Enhancements** | **Implemented Today:** Playable 2D Noir interface (`BriefingView`, `EvidenceLockerView`, `SuspectsView`, `InvestigationBoardView`, `InvestigationProgressBar`, `CaseWorkspace`, `caseApi`, `useInvestigation`). | **Preserved + Proposed Upgrade (`Not Yet Implemented`):** Existing Phase 4 2D UI acts immediately as the functional Tier 3 zero-WebGL baseline. Proposed cinematic 2D fallback enhancements (7-beat CSS Classified Briefing transitions, 4-state SVG Noir suspect portraits, styled 2D room backdrops, ambient audio) are **not yet implemented** and require separate authorization. |
 
 ### A.3 Dual-Entry Reddit Contract (`splash.html` vs. `game.html`)
-- **Inline Feed Cover (`splash.html`):** Remains **100% lightweight 2D HTML/CSS/React** with **zero Three.js and zero WebGL context creation**. Users scrolling Reddit encounter an instant, zero-scroll-trap classified dossier cover (`CASE 24 · THE 9:17 CASE · FILE #01`) with upfront Guest Preview notice and a synchronous `requestExpandedMode(event.nativeEvent, 'game')` CTA.
-- **Expanded Investigation Workspace (`game.html`):** Hosts the **Classified Case Briefing** opening sequence, the lazy-loaded 3D Detective's Office (with automatic 3-tier degradation to 2D Noir Fallback), and all interactive 2D overlays.
+- **Inline Feed Cover (`splash.html`):** Remains **100% lightweight 2D HTML/CSS/React** with **zero Three.js and zero WebGL context creation**. Users scrolling Reddit encounter a classified dossier cover (`CASE 24 · THE 9:17 CASE · FILE #01`) with upfront Guest Preview notice and a synchronous `requestExpandedMode(event.nativeEvent, 'game')` CTA. *(Live Reddit feed rendering and `requestExpandedMode` behavior remain **`UNVERIFIED — REQUIRES LIVE DEVVIT TESTING`**.)*
+- **Expanded Investigation Workspace (`game.html`):** Proposed home for the **Classified Case Briefing** opening sequence, lazy-loaded 3D Detective's Office, automatic 3-tier degradation to 2D Noir Fallback, and all interactive 2D overlays. *(Three.js, React Three Fiber, WebGL2 stability, audio, and mobile WebView performance remain **`UNVERIFIED — REQUIRES LIVE DEVVIT TESTING`**.)*
 
 ---
 
@@ -97,7 +97,10 @@ stateDiagram-v2
 ```
 
 - **Returning Player Rule:** If server progress indicates `inspectedCount > 0` or `discoveredCount > 0`, land cleanly in `OFFICE_OVERVIEW` (with a subtle **"Replay Briefing"** action inside the Case Journal/Desk so players can re-read the briefing or rewatch the opening at any time without friction).
-- **2D Fallback Equivalence:** In **Tier 3 (2D Noir Fallback)**, Beats 1–7 play via crisp CSS opacity/transform transitions over a styled 2D dark walnut/lamp backdrop with zero WebGL required, preserving identical narrative pacing and audio triggers.
+- **2D Fallback Status (`Implemented Baseline` vs. `Proposed Enhancement`):**
+  - **Already Implemented (Phase 4 Local 2D Baseline):** Opens directly onto the static 2D Noir `BriefingView` with zero WebGL and zero opening animation.
+  - **Proposed Cinematic 2D Fallback Enhancement (`Not Yet Implemented`):** In a future authorized cinematic fallback pass, Beats 1–7 would play via CSS opacity/transform transitions over a styled 2D dark walnut/lamp backdrop with gesture-unlocked audio and zero WebGL required.
+- **Runtime Verification Note:** 3D folder/lamp animation performance and gesture-unlocked audio playback inside Reddit desktop and mobile WebViews are **`UNVERIFIED — REQUIRES LIVE DEVVIT TESTING`**.
 
 ---
 
@@ -188,10 +191,11 @@ flowchart TD
 | *(Future Phase 5)* Case Reveal & Detective Report | `CASE_REVEAL` | Dramatic spotlight shot centering on the culprit's seat and key proving exhibits behind the Case Reveal & Detective Report overlay. |
 
 ### D.2 Camera Transition, Interruption, Mobile Framing & Accessibility Rules
+*(All 3D WebGL transition frame rates, `frameloop="demand"` GPU behavior, and mobile WebView viewport framing offsets below are design targets and remain **`UNVERIFIED — REQUIRES LIVE DEVVIT TESTING`**.)*
 1. **Damped Transition Physics:** Smooth critically damped / cubic ease-out interpolation (`650–850 ms`) across camera `position`, `lookAt` target, and subtle `fov` adjustments.
 2. **Immediate Interruptibility:** Rapidly clicking between zones, suspects, or exhibits immediately retargets the active interpolation curve from the camera's current live coordinates—zero queued animation lag and zero input lockouts.
-3. **Demand-Driven Frame Invalidation:** Under `frameloop="demand"`, camera lerps request frames continuously while distance-to-target exceeds an epsilon threshold (`< 0.002`), then settle cleanly to `0` idle GPU renders while the player reads transcripts or forensic reports.
-4. **Responsive Viewport Safe-Zone Offsets:**
+3. **Demand-Driven Frame Invalidation (`UNVERIFIED` in Reddit WebViews):** Under target `frameloop="demand"`, camera lerps request frames continuously while distance-to-target exceeds an epsilon threshold (`< 0.002`), then settle to `0` idle GPU renders while the player reads transcripts or forensic reports.
+4. **Responsive Viewport Safe-Zone Offsets (`UNVERIFIED` on Live Mobile Reddit WebViews):**
    - **Mobile Portrait (`360px–767px`):** `CameraDirector` applies an upward vertical framing offset so the 3D focal subject (suspect bust, UV tray, Vault B model, or Investigation Wall) stays cleanly centered inside the **upper 38–44%** of the viewport while the scrollable 2D overlay sheet occupies the **lower 56–62%** without hiding the subject.
    - **Desktop (`>= 768px`):** `CameraDirector` applies a subtle leftward horizontal framing offset so the docked right-hand 2D inspection/transcript drawer leaves the 3D subject unobstructed on the left/center stage.
 5. **Reduced Motion Compliance (`prefers-reduced-motion: reduce` & Low-Power Mode):** Disables gliding camera sweeps and ambient camera sway; transitions cut cleanly (`0 ms` snap or brief `120 ms` cross-fade) to prevent vestibular discomfort.
@@ -216,7 +220,7 @@ Every gameplay step strictly binds to the existing server-authoritative API (`sr
    - The physical prop's visual accent activates (e.g., `E4` UV lamp illuminates softly; `E5` terminal lights up).
    - Full parchment **Forensic Findings**, amber **Extracted Fact Tags**, and newly unlocked **Timeline Events** display in the 2D forensic drawer and automatically record into the Detective's Journal.
    - Authoritative progress refreshes via `GET /api/case/progress`.
-5. **Guest Preview Mode:** Unauthenticated players can orbit-transition to the exhibit prop and read its public catalog `title`, `category`, `location`, and `teaser`, with a clear **Sealed in Guest Preview Mode — Sign in to Reddit** notice and zero uninspected findings exposed.
+5. **Guest Preview Mode:** Unauthenticated players can trigger a predefined camera transition to the exhibit prop and read its public catalog `title`, `category`, `location`, and `teaser`, with a clear **Sealed in Guest Preview Mode — Sign in to Reddit** notice and zero uninspected findings exposed.
 
 ### E.2 Suspect Interrogation (`Dr. Arthur Miller`, `Sarah Vance`, `James Mercer`)
 1. Selecting the **Interrogation Area** glides `CameraDirector` into Zone 3 (`SUSPECT_MILLER`, `SUSPECT_SARAH`, or `SUSPECT_JAMES`), mounting only that suspect in the chair.
@@ -249,7 +253,7 @@ Every gameplay step strictly binds to the existing server-authoritative API (`sr
 ## F. Visual and Audio Identity
 
 ### F.1 Lighting, Atmosphere & Color System
-- **Noir Lighting Rig (Max 3 Active Lights in 3D):**
+- **Noir Lighting Rig (Proposed Target: Max 3 Active Lights in 3D — `UNVERIFIED — REQUIRES LIVE DEVVIT TESTING`):**
   1. **Ambient / Hemisphere Fill:** Deep nocturnal cold slate-blue (`#141923` / `#1B2840`, low intensity) simulating rainy midnight outside Wing B.
   2. **Warm Key Spotlight:** Restrained antique-tungsten desk/overhead cone lamp (`#C9A45C` -> `#E8C47A`) pooling softly onto the active focal zone (folder, forensic tray, or suspect face).
   3. **Contextual Accent / Rim Light:** Shifts smoothly per camera preset—cool analytical rim for Miller, subtle 365nm violet UV accent strictly at `E4` once inspected, muted crimson rim (`#C93B3B`) scaling solely with server-verified contradictions.
@@ -257,7 +261,7 @@ Every gameplay step strictly binds to the existing server-authoritative API (`sr
   - **Void / Shadows:** `#0D0F14` (near-black charcoal), `#141923` (primary surface), `#1B2230` (elevated slate), `#263043` (hairline borders).
   - **Parchment Reading Surfaces:** `#E7DFD0` (muted low-glare ivory/parchment), `#C4B79E` (aged paper edge), `#191D26` (deep ink — WCAG AAA readability), `#4B473E` (secondary metadata).
   - **Accents:** `#C9A45C` / `#E0C385` (antique gold evidence highlights), `#C93B3B` / `#F3A1A1` (muted crimson seals & red strings).
-- **Materials & Film Texture:** Matte dark walnut desk, satin brushed steel forensic tray, rough slate/cork pinboard, paper-matte dossier sheets, and an ultra-subtle CSS procedural film-grain layer (`pointer-events: none`, disabled in Low-Power mode).
+- **Materials & Film Texture:** Matte dark walnut desk, satin brushed steel forensic tray, rough slate/cork pinboard, paper-matte dossier sheets, and an ultra-subtle CSS procedural film-grain layer (`pointer-events: none`, disabled in Low-Power mode; mobile WebView compositing cost **`UNVERIFIED — REQUIRES LIVE DEVVIT TESTING`**).
 
 ### F.2 Typography (100% Self-Hosted Local Fonts)
 Preserves the verified self-hosted latin-subset `@fontsource` fonts already bundled in `dist/client/` (zero external font requests):
@@ -265,30 +269,33 @@ Preserves the verified self-hosted latin-subset `@fontsource` fonts already bund
 - **Body, Briefings & Testimony:** `Inter` (400/500/600) — high legibility down to `360px` mobile screens.
 - **Timestamps, Exhibit Codes, Statement IDs & Telemetry:** `JetBrains Mono` (400/500) — forensic precision.
 
-### F.3 Character Presentation (Stylized, Restrained, Zero Uncanny Rigs)
-- **Geometry:** Stylized low-poly noir upper-body seated figures/busts (clean sculptural shading lit dramatically by key & rim lights; single active suspect mounted in Zone 3 to keep draw calls low).
+### F.3 Character Presentation (Stylized, Restrained, Zero Uncanny Rigs — `Proposed / Not Yet Implemented`)
+- **Geometry (`UNVERIFIED — REQUIRES LIVE DEVVIT TESTING`):** Stylized low-poly noir upper-body seated figures/busts (clean sculptural shading lit dramatically by key & rim lights; single active suspect mounted in Zone 3 to keep target draw calls low).
 - **4-State Procedural Posture & Lighting (No Heavy Mocap/Blendshapes):**
   1. `composed` — default calm seated posture.
   2. `attentive` — subtle lean-in when a testimony statement is selected.
   3. `pressured` — slight posture shift + warmer tension rim when 1–2 contradictions are confirmed by the server.
   4. `cornered` — tense posture + muted crimson rim accent only when all 3 contradictions are verified by the server.
 - **Anti-Spoiler Rule:** All three suspects start strictly `composed` with neutral lighting; character posture/lighting NEVER hints at guilt before the player proves contradictions through the server.
-- **2D Fallback Parity:** In Tier 3 (2D Fallback), equivalent local monochrome/gold/crimson SVG Noir Portraits reflect the exact same 4 states.
+- **2D Fallback Parity (`Proposed Enhancement — Not Yet Implemented`):** Local monochrome/gold/crimson 4-state SVG Noir Portraits are proposed for the future cinematic 2D fallback upgrade; the currently implemented Phase 4 2D workspace renders text-based suspect dossiers without SVG portraits.
 
-### F.4 Sound Design & Mobile Autoplay Strategy
-*(Updates prior post-MVP audio deferral per the new Immersion-First Cinematic Blueprint.)*
+### F.4 Sound Design & Mobile Autoplay Strategy (`Proposed — UNVERIFIED IN DEVVIT WEBVIEWS`)
+*(Updates prior post-MVP audio deferral per the new Immersion-First Cinematic Blueprint. No audio engine or sound files are currently implemented; Web Audio and local audio playback inside Reddit desktop/mobile WebViews remain **`UNVERIFIED — REQUIRES LIVE DEVVIT TESTING`**.)*
 - **Soundscape Elements:**
   - Soft distant rain against office glass (continuous subtle bed).
   - Quiet muffled mechanical clock tick (low-volume tension cue).
   - Crisp tactile UI Foley: classified folder open, parchment page rustle, forensic unseal chime, taut red-string snap & pin press on verified contradiction, dull muted thud on invalid pair.
 - **Technical & UX Rules:**
-  - **Strict Autoplay-After-Gesture Compliance:** Audio context initializes/resumes **only** after an explicit user interaction (`OPEN CASE FILE` tap or sound toggle), avoiding browser/WebView autoplay exceptions.
-  - **Zero External Audio URLs (Devvit CSP):** All audio must be either lightweight procedural **Web Audio API synthesis** (0 KB asset overhead!) or tiny locally bundled `.ogg`/`.mp3` files (`<= 250 KB` total) inside `dist/client/`.
+  - **Strict Autoplay-After-Gesture Compliance (`UNVERIFIED` in Reddit WebViews):** Audio context initializes/resumes **only** after an explicit user interaction (`OPEN CASE FILE` tap or sound toggle), designed to respect browser/WebView autoplay policies (must be validated on live iOS WKWebView & Android WebView).
+  - **Zero External Audio URLs (Devvit CSP):** All audio must be either lightweight procedural **Web Audio API synthesis** (0 KB asset overhead) or tiny locally bundled `.ogg`/`.mp3` files (`<= 250 KB` target budget) inside `dist/client/`.
   - **Persistent Mute/Unmute Toggle:** Always reachable (`>= 44px`) in the top HUD; respects silent start preference gracefully.
 
 ---
 
 ## G. Mobile-First UX (`360px` Minimum Width)
+
+> [!NOTE]
+> **Verification Split:** Static CSS/markup overflow and `44px` tap-target checks passed locally for the implemented Phase 4 2D workspace. Live mobile Reddit WebView touch scrolling, `100dvh` viewport sizing, WebGL + 2D overlay compositing, and real device frame rates remain **`UNVERIFIED — REQUIRES LIVE DEVVIT TESTING`**.
 
 1. **Zero 3D Raycast Dependency:** Players may optionally tap highlighted 3D props on desktop/tablet, but **100% of navigation and actions** remain accessible via crisp, semantic 2D buttons (`>= 44px × 44px` minimum tap targets).
 2. **Responsive Overlay Layout:**
@@ -322,43 +329,50 @@ Preserves the verified self-hosted latin-subset `@fontsource` fonts already bund
 | **Mobile iOS WKWebView & Android WebView WebGL2 Stability, FPS & Memory** | **`UNVERIFIED — NOT STARTED`** | Must measure real mobile FPS (`>= 30 FPS`), memory headroom, and `webglcontextlost` recovery in live playtest. |
 | **Web Audio / Bundled Audio Autoplay & Volume Behavior in Reddit WebViews** | **`UNVERIFIED — NOT STARTED`** | Must verify gesture-gated audio unlock inside iOS & Android Reddit WebView iframes. |
 
-### H.2 Three.js / React Three Fiber Strategy & Plan B
-- **Primary Candidate:** `three` + `@react-three/fiber` v9 (the React 19-compatible major version), keeping `@react-three/drei` omitted unless a single tiny tree-shakeable helper proves strictly necessary.
-- **Immediate Plan B (Imperative Vanilla Three.js):** If `@react-three/fiber` v9 causes React 19 StrictMode double-context friction, Vite 8 bundling conflicts, or unacceptable bundle overhead during the feasibility prototype, drop R3F immediately and wrap a thin imperative **Vanilla Three.js `<canvas>` controller** inside one clean React component—retaining 100% of the visual design with zero reconciler overhead.
-- **Immediate Plan C (Guaranteed 2D Noir Fallback):** If Reddit mobile WebViews exhibit WebGL crashes or severe memory/FPS issues, activate the **Complete 2D Noir Mode** (already implemented in Phase 4, enhanced with the Classified Briefing CSS intro and noir audio) without delaying MVP delivery.
+### H.2 Three.js / React Three Fiber Strategy & Plan B (`All 3D Options UNVERIFIED in Devvit`)
+- **Primary Candidate (`UNVERIFIED — NOT INSTALLED`):** `three` + `@react-three/fiber` v9 (the React 19-compatible major version), keeping `@react-three/drei` omitted unless a single tiny tree-shakeable helper proves strictly necessary. Bundling under Vite 8 + `@devvit/start/vite`, React 19 StrictMode WebGL lifecycle behavior, and Reddit WebView stability remain **`UNVERIFIED — REQUIRES LIVE DEVVIT TESTING`**.
+- **Immediate Plan B — Imperative Vanilla Three.js (`UNVERIFIED — NOT INSTALLED`):** If `@react-three/fiber` v9 causes React 19 StrictMode double-context friction, Vite 8 bundling conflicts, or unacceptable bundle overhead during the feasibility prototype, drop R3F immediately and wrap a thin imperative **Vanilla Three.js `<canvas>` controller** inside one clean React component—retaining the visual design with zero reconciler overhead (still subject to live Devvit WebView WebGL2 testing).
+- **Immediate Plan C — Complete 2D Noir Fallback (`Phase 4 Baseline Implemented Locally; Cinematic 2D Enhancements Proposed Only`):** If Reddit mobile WebViews exhibit WebGL crashes or severe memory/FPS issues, rely on the **already-implemented Phase 4 2D Noir workspace** (`Briefing`, `Evidence`, `Suspects`, `Board`) as a working zero-WebGL fallback, and optionally layer on **proposed (not yet implemented)** cinematic 2D fallback enhancements (7-beat CSS Classified Briefing transitions, 4-state SVG Noir portraits, styled 2D backdrops, and gesture-unlocked audio) only if explicitly authorized.
 
-### H.3 Lazy-Loading, CSP Asset Bundling & WebGL Context Recovery
+### H.3 Lazy-Loading, CSP Asset Bundling & WebGL Context Recovery (`All 3D/WebGL Runtime Mechanisms UNVERIFIED in Devvit`)
 1. **Strict Entrypoint Isolation:** `splash.html` must import **zero** Three.js or 3D modules (`0 KB` WebGL payload in feed).
-2. **Deferred 3D Chunk Loading:** `game.html` mounts the lightweight 2D Noir shell & Classified Briefing frame in `< 1.0 s`, then dynamically lazy-loads the 3D scene chunk (`React.lazy` / `import()`) with an instant 2D atmospheric backdrop while the 3D bundle initializes.
-3. **100% Local Asset Bundling:** Zero remote CDN scripts, remote `.glb` URLs, external HDRIs, or remote Draco WASM decoders (all blocked by Devvit's strict CSP). Favor procedural low-poly Three.js geometry + tiny locally bundled un-Draco'd `.glb` models and `<= 512×512` textures inside `dist/client/`.
-4. **WebGL Context Loss & Cleanup:** Attach `webglcontextlost` (calling `event.preventDefault()` and showing a clean non-disruptive fallback backdrop) and `webglcontextrestored` listeners on the `<canvas>`. Explicitly `.dispose()` all geometries, materials, and textures on unmount; if context fails to recover within `2s`, automatically fall back to Tier 3 (2D Noir Mode).
+2. **Deferred 3D Chunk Loading (`UNVERIFIED` timing in live Reddit WebViews):** `game.html` targets mounting the lightweight 2D Noir shell & Classified Briefing frame in `< 1.0 s`, then dynamically lazy-loading the 3D scene chunk (`React.lazy` / `import()`) behind a 2D atmospheric backdrop while the 3D bundle initializes.
+3. **100% Local Asset Bundling (`UNVERIFIED` live CSP audit for 3D/audio assets):** Zero remote CDN scripts, remote `.glb` URLs, external HDRIs, or remote Draco WASM decoders (blocked by Devvit's strict CSP). Favor procedural low-poly Three.js geometry + tiny locally bundled un-Draco'd `.glb` models and `<= 512×512` textures inside `dist/client/`.
+4. **WebGL Context Loss & Cleanup (`UNVERIFIED` on iOS WKWebView / Android WebView):** Attach `webglcontextlost` (calling `event.preventDefault()` and showing a clean non-disruptive fallback backdrop) and `webglcontextrestored` listeners on the `<canvas>`. Explicitly `.dispose()` all geometries, materials, and textures on unmount; if context fails to recover within `2s`, automatically fall back to Tier 3 (2D Noir Mode).
 
-### H.4 Mobile-First Performance Budgets *(Target — To Be Measured in Feasibility Prototype)*
+### H.4 Mobile-First Performance Budgets *(Unverified Targets — Must Be Measured in Live Devvit Environment)*
 
-| Metric | Target Budget | Enforcement Strategy |
-| :--- | :--- | :--- |
-| **Inline `splash.html` 3D Payload** | **`0 KB`** | Strictly 2D cover; zero 3D imports. |
-| **2D Shell First Paint (`game.html`)** | **`< 1.0 s`** | Mount 2D Briefing / HUD before dynamic 3D chunk import. |
-| **Total 3D Assets + Textures + Audio** | **`<= 2.5 MB` compressed** *(ideal `< 1.2 MB`)* | Procedural noir room + compact low-poly props + `<= 512×512` textures + procedural Web Audio / tiny clips. |
-| **Geometry & Draw Calls** | **`<= 30,000` triangles**, **`<= 40` draw calls** | Merged static room meshes, instanced pins/files, single active suspect bust. |
-| **Lighting & Shadows** | **Max 3 lights**; **no real-time soft PCF shadows on mobile** | Baked/gradient floor shadows on mobile; optional single low-res shadow map on desktop Tier 1 only. |
-| **Device Pixel Ratio (DPR)** | Mobile: `min(dpr, 1.5)`; Desktop: `min(dpr, 2.0)` | Prevents 3× Retina mobile fragment fill-rate bottlenecks. |
-| **Render Loop** | **`frameloop="demand"`** | Render only during camera lerps, subtle active hover/inspection transitions, or red-string animations; `0` idle GPU frames while reading. |
+| Metric | Proposed Target Budget | Enforcement Strategy | Verification Status |
+| :--- | :--- | :--- | :---: |
+| **Inline `splash.html` 3D Payload** | **`0 KB`** | Strictly 2D cover; zero 3D imports. | **Verified Locally** (0 3D pkgs); live feed **`UNVERIFIED`** |
+| **2D Shell First Paint (`game.html`)** | **`< 1.0 s`** | Mount 2D Briefing / HUD before dynamic 3D chunk import. | **`UNVERIFIED — REQUIRES LIVE DEVVIT TESTING`** |
+| **Total 3D Assets + Textures + Audio** | **`<= 2.5 MB` compressed** *(ideal `< 1.2 MB`)* | Procedural noir room + compact low-poly props + `<= 512×512` textures + procedural Web Audio / tiny clips. | **`UNVERIFIED — REQUIRES LIVE DEVVIT TESTING`** |
+| **Geometry & Draw Calls** | **`<= 30,000` triangles**, **`<= 40` draw calls** | Merged static room meshes, instanced pins/files, single active suspect bust. | **`UNVERIFIED — REQUIRES LIVE DEVVIT TESTING`** |
+| **Lighting & Shadows** | **Max 3 lights**; **no real-time soft PCF shadows on mobile** | Baked/gradient floor shadows on mobile; optional single low-res shadow map on desktop Tier 1 only. | **`UNVERIFIED — REQUIRES LIVE DEVVIT TESTING`** |
+| **Device Pixel Ratio (DPR)** | Mobile: `min(dpr, 1.5)`; Desktop: `min(dpr, 2.0)` | Prevents 3× Retina mobile fragment fill-rate bottlenecks. | **`UNVERIFIED — REQUIRES LIVE DEVVIT TESTING`** |
+| **Render Loop & Mobile Frame Rate** | **`frameloop="demand"`**, **`>= 30 FPS`** active transitions | Render only during camera transitions or verified-link animations; `0` idle GPU frames while reading. | **`UNVERIFIED — REQUIRES LIVE DEVVIT TESTING`** |
 
-### H.5 Three-Tier Automatic Degradation & 2D Fallback Flow
+### H.5 Three-Tier Automatic Degradation & 2D Fallback Flow (`Tier Detection & 3D Modes UNVERIFIED in Devvit`)
 
 ```mermaid
 flowchart TD
     Mount["game.html Mounts (2D Shell Immediate)"] --> UserPref{"User Chose 2D Mode OR<br/>prefers-reduced-motion?"}
-    UserPref -->|"User Chose 2D"| Tier3["Tier 3: Complete 2D Noir Fallback<br/>(Zero WebGL · Existing Phase 4 Workspace + Classified Briefing CSS)"]
-    UserPref -->|"No"| CheckGL{"WebGL2 / WebGL Context Available?"}
+    UserPref -->|"User Chose 2D"| Tier3["Tier 3: 2D Noir Fallback<br/>(Zero WebGL · Implemented Phase 4 Baseline + Proposed Cinematic 2D Enhancements)"]
+    UserPref -->|"No"| CheckGL{"WebGL2 / WebGL Context Available?<br/>(UNVERIFIED in Reddit WebViews)"}
     CheckGL -->|"No / Init Error"| Tier3
-    CheckGL -->|"Yes"| DetectTier{"Device Capability & Live Frame Budget"}
-    DetectTier -->|"Desktop / Strong Mobile"| Tier1["Tier 1: Standard Hybrid 3D<br/>(Damped Camera, 3-Light Noir Rig, DPR <= 1.5/2.0, demand loop)"]
-    DetectTier -->|"Low-End Mobile / Slow Frame Time"| Tier2["Tier 2: Reduced-Detail 3D<br/>(DPR = 1.0, No Shadows, Static Lighting, Fast Snap Camera)"]
+    CheckGL -->|"Yes"| DetectTier{"Device Capability & Live Frame Budget<br/>(UNVERIFIED — Measure in Devvit)"}
+    DetectTier -->|"Desktop / Strong Mobile"| Tier1["Tier 1: Standard Hybrid 3D (Proposed)<br/>(Damped Camera, 3-Light Noir Rig, DPR <= 1.5/2.0, demand loop)"]
+    DetectTier -->|"Low-End Mobile / Slow Frame Time"| Tier2["Tier 2: Reduced-Detail 3D (Proposed)<br/>(DPR = 1.0, No Shadows, Static Lighting, Fast Snap Camera)"]
     Tier1 -.->|"Unrecovered webglcontextlost or Sustained <15 FPS"| Tier3
     Tier2 -.->|"Unrecovered webglcontextlost or Sustained <15 FPS"| Tier3
 ```
+
+#### Explicit 2D Fallback Implementation Status Split
+
+| 2D Layer Component | Actual Status |
+| :--- | :--- |
+| **Phase 4 Core 2D Noir Interface** (`BriefingView`, `EvidenceLockerView`, `SuspectsView`, `InvestigationBoardView`, `InvestigationProgressBar`, `CaseWorkspace`, `caseApi`, `useInvestigation`, 40/40 local tests) | **Already Implemented (Local/Mocked Verified)** — Functional today without WebGL; live Reddit WebView rendering still blocked on `devvit login`. |
+| **Proposed Cinematic 2D Fallback Enhancements** (7-beat CSS Classified Briefing intro animation, 4-state SVG Noir suspect portraits, styled 2D noir office backdrops, gesture-unlocked ambient soundscape, `3D / 2D Lite` toggle) | **`Proposed — Not Yet Implemented`** — Design targets only; require explicit authorization before any code is written. |
 
 ---
 
@@ -393,7 +407,7 @@ The cinematic redesign is strictly a **presentation and immersion layer** over t
 | :--- | :--- | :---: | :--- |
 | **1. Already Implemented (Local/Mocked Verified)** | - **Phase 0:** Immutable `case_01_dossier.md` (Rev. 3) & core architecture decisions.<br>- **Phase 1 (Local):** Devvit Web Hono foundation (`case24-detective`), dual 2D entrypoints (`splash.html`, `game.html`), self-hosted `@fontsource` fonts.<br>- **Phase 3 (Local/Mocked):** Canonical `case-01-917.ts`, sanitiser, contradiction engine, 1,000-pt scoring engine, typed `@devvit/redis@0.15.6` repository, 4 Hono `/api/case/*` routes.<br>- **Phase 4 (Local 2D Core UI):** Playable 2D Noir workspace (Steps 1–5), typed `caseApi`, race-safe `useInvestigation`, Red-String Board, Timeline, honest Hint dependency notice, 40/40 automated tests, zero client-bundle leaks. | **Implemented Locally** *(Live Devvit playtest & live Redis remain `BLOCKED`)* | `npx.cmd devvit login` + public test subreddit (<200 members) to close live runtime validation gate. |
 | **2. Technical Feasibility & Live Validation Gates (Prerequisite)** | - **Gate V1 (Live Devvit Baseline):** Run `devvit login` + `devvit playtest` to validate existing Phase 1/3/4 Hono runtime, real Devvit Redis persistence across reloads, `splash -> game` expansion, and zero CSP errors.<br>- **Gate V2 (Time-Boxed 3D Feasibility Test — 4–6h):** Isolated Three.js / R3F v9 prototype of the Classified Briefing desk + 3 camera presets (`BRIEFING_FOLDER`, `OFFICE_OVERVIEW`, `INVESTIGATION_BOARD`) tested on desktop & mobile Reddit WebViews with measured bundle size, FPS, memory, WebGL context-loss recovery, and **Hard Go / No-Go Decision** (Hybrid 3D vs. Vanilla Three.js vs. 2D Fallback). | **Proposed / `Not Started`** | Explicit user authorization + live Devvit playtest credentials for real WebView verification. |
-| **3. Proposed Cinematic Redesign Workstreams (Post-Gate V2 GO)** | - **Step R1 (Complete):** Master Cinematic Design Specification (`CASE24_MASTER_CINEMATIC_DESIGN_SPEC.md`).<br>- **Step R2:** Time-boxed 3D Devvit feasibility prototype (Gate V2 above).<br>- **Step R3:** Build the 4-zone **3D Detective's Office**, **Classified Case Briefing** 7-beat opening sequence, and **`CameraDirector`** state machine + procedural/bundled noir audio.<br>- **Step R4:** Integrate existing `useInvestigation` & Phase 3/4 mechanics (Evidence `E1–E6` prop transitions, Suspect interrogation chair & 4-state posture, animated Red-String Wall, Detective Journal, 3-tier automatic 2D Fallback).<br>- **Step R5:** Cinematic polish, mobile `360px` framing QA, DPR/draw-call/bundle optimization, and automated client-bundle leak re-audit. | **Proposed / `Not Started`** *(Only R1 doc created)* | Gate V2 = **GO** (or fallback to enhanced 2D Noir Briefing + Audio if **NO-GO**). |
+| **3. Proposed Cinematic Redesign Workstreams (Post-Gate V2 GO)** | - **Step R1 (Complete):** Master Cinematic Design Specification (`CASE24_MASTER_CINEMATIC_DESIGN_SPEC.md`).<br>- **Step R2:** Time-boxed 3D Devvit feasibility prototype (Gate V2 above — validates Three.js/R3F, WebGL2, audio, and mobile WebView performance in live Devvit).<br>- **Step R3:** Build the 4-zone **3D Detective's Office**, **Classified Case Briefing** 7-beat opening sequence, **`CameraDirector`** state machine, and procedural/bundled noir audio.<br>- **Step R4:** Integrate existing `useInvestigation` & Phase 3/4 mechanics (Evidence `E1–E6` prop transitions, Suspect interrogation chair & 4-state posture, animated Red-String Wall, Detective Journal, 3-tier automatic degradation + proposed cinematic 2D fallback enhancements on top of the existing Phase 4 2D workspace).<br>- **Step R5:** Cinematic polish, mobile `360px` framing QA, DPR/draw-call/bundle optimization, and automated client-bundle leak re-audit. | **Proposed / `Not Started`** *(Only R1 doc created)* | Gate V2 = **GO** (or preserve existing Phase 4 2D workspace + optional proposed cinematic 2D fallback enhancements if **NO-GO**). |
 | **4. Remaining Single-Case MVP Gameplay (Phase 5 & Phase 6)** | - **Phase 5 (Steps 6–8):** Two-Step Final Accusation Warrant Review, `POST /api/case/accuse` with atomic `SET NX` lock, Case Reveal, 1,000-pt Detective Report (`S`/`A`/`B`/`C`), real per-case Reddit leaderboard (`zRange` descending), post-verdict consensus, spoiler-free sharing (clipboard + fallback + optional `reddit.submitComment`), optional `POST /api/case/hint` endpoint, and Mod Menu wiring.<br>- **Phase 6:** Full end-to-end desktop/mobile QA matrix, CSP & secret-leak audit, `devvit upload` + `devvit install` on public test subreddit, portfolio `README.md`, <60s demo video, and hackathon submission. | **`Not Started`** | Explicit user authorization; Phase 5 can run either before R3 (guaranteeing full playable Steps 1–8 loop earliest) or immediately after R4. |
 | **5. Post-MVP Future Features (Strictly Outside MVP)** | Daily player streaks, detective career ranks, cross-case all-time leaderboards, automated Devvit `scheduler` cron posts, and additional mystery cases (`Case #02+`). | **Deferred (Post-MVP)** | Stable launched single-case MVP (`THE 9:17 CASE`). |
 

@@ -4,3 +4,6 @@ dist
 .env
 .env.*
 *.log
+*.tsbuildinfo
+CASE24-github-ready.zip
+github-upload-files

@@ -11,22 +11,32 @@ export type ShellNavItem = {
 export const SHELL_NAV_ITEMS: readonly ShellNavItem[] = [
   {
     id: 'briefing',
-    label: 'Briefing',
-    shortLabel: 'Briefing',
+    label: '1. Scene',
+    shortLabel: 'Scene',
   },
   {
     id: 'evidence',
-    label: 'Evidence Locker',
-    shortLabel: 'Evidence',
+    label: '2. Clues',
+    shortLabel: 'Clues',
   },
   {
     id: 'suspects',
-    label: 'Suspects',
+    label: '3. Suspects',
     shortLabel: 'Suspects',
   },
   {
     id: 'board',
-    label: 'Investigation Board',
-    shortLabel: 'Board',
+    label: '4. Match Lies',
+    shortLabel: 'Lies',
+  },
+  {
+    id: 'accuse',
+    label: '5. Accuse',
+    shortLabel: 'Accuse',
+  },
+  {
+    id: 'leaderboard',
+    label: 'Ranks',
+    shortLabel: 'Ranks',
   },
 ];

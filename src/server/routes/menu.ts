@@ -1,19 +1,19 @@
 import { Hono } from 'hono';
 import type { UiResponse } from '@devvit/web/shared';
 import { context } from '@devvit/web/server';
-import { createCasePost } from '../core/post';
+import { buildPostNavigateUrl, createCasePost } from '../core/post';
 
 export const menu = new Hono();
 
 menu.post('/post-create', async (c) => {
   try {
     const post = await createCasePost();
-    const subredditName = context.subredditName;
+    const navigateTo = buildPostNavigateUrl(post, context.subredditName);
 
-    if (subredditName) {
+    if (navigateTo) {
       return c.json<UiResponse>(
         {
-          navigateTo: `https://reddit.com/r/${subredditName}/comments/${post.id}`,
+          navigateTo,
         },
         200
       );

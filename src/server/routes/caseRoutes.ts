@@ -3,15 +3,33 @@ import type { ApiErrorResponse } from '../../shared/types/health';
 import type {
   ContradictionEvaluationResponse,
   CurrentCaseResponse,
+  FinalVerdictResult,
+  HintsStatusResponse,
   InspectEvidenceResponse,
+  LeaderboardResponse,
   ProgressResponse,
+  RequestHintResponse,
+  SubmitAccusationResponse,
 } from '../../shared/types/session';
 import {
   DEFAULT_CASE_ID,
   getCaseById,
 } from '../cases/registry.ts';
 import type { ServerCaseDefinition } from '../cases/types';
+import {
+  buildFinalVerdictResult,
+  validateFinalAccusation,
+} from '../engine/accusation.ts';
 import { evaluateContradictionPair } from '../engine/contradictions.ts';
+import {
+  getSequentialHintSnapshot,
+  resolveProgressiveHintRequest,
+  shapeRevealedHint,
+} from '../engine/hints.ts';
+import {
+  formatPublicDetectiveName,
+  parseLeaderboardPagination,
+} from '../engine/leaderboard.ts';
 import {
   getTimelineEventsUnlockedByEvidence,
   sanitizeCaseForPlayer,
@@ -26,6 +44,7 @@ export type CaseRoutesDeps = {
     postId?: string | undefined;
     subredditName?: string | undefined;
   };
+  getCurrentUsername?: () => Promise<string | undefined>;
   store: InvestigationStore;
   now?: () => string;
 };
@@ -48,9 +67,29 @@ const parseJsonBodySafe = async (
   }
 };
 
+const parseOptionalJsonBodySafe = async (
+  readText: () => Promise<string>
+): Promise<{ ok: true; value: unknown } | { ok: false }> => {
+  try {
+    const text = await readText();
+    if (text.trim().length === 0) {
+      return { ok: true, value: {} };
+    }
+    return { ok: true, value: JSON.parse(text) as unknown };
+  } catch {
+    return { ok: false };
+  }
+};
+
 export const createCaseRouter = (deps: CaseRoutesDeps) => {
   const router = new Hono();
   const getNow = deps.now ?? (() => new Date().toISOString());
+
+  // Prevent Reddit mobile/desktop WebViews from caching live investigation state.
+  router.use('*', async (c, next) => {
+    await next();
+    c.header('Cache-Control', 'no-store');
+  });
 
   router.get('/current', async (c) => {
     const caseDef = resolveRequestedCase(c.req.query('caseId'));
@@ -70,17 +109,84 @@ export const createCaseRouter = (deps: CaseRoutesDeps) => {
           isAuthenticated: false,
           caseData: sanitizeCaseForPlayer(caseDef, null),
           progress: null,
+          finalVerdict: null,
         },
         200
       );
     }
 
-    const state = await deps.store.getState(caseDef, userId);
+    let state;
+    try {
+      state = await deps.store.getState(caseDef, userId);
+    } catch {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          code: 'STORAGE_ERROR',
+          message:
+            'Unable to load your investigation progress right now. Please try again.',
+        },
+        500
+      );
+    }
+
+    let finalVerdict: FinalVerdictResult | null = null;
+    if (state.isLocked) {
+      let storedSubmission;
+      try {
+        storedSubmission = await deps.store.getSubmission(caseDef, userId);
+      } catch {
+        return c.json<ApiErrorResponse>(
+          {
+            status: 'error',
+            code: 'STORAGE_ERROR',
+            message:
+              'Unable to load your saved verdict right now. Please try again.',
+          },
+          500
+        );
+      }
+      if (storedSubmission) {
+        const builtVerdict = buildFinalVerdictResult(
+          caseDef,
+          {
+            suspectId: storedSubmission.suspectId,
+            evidenceIds: storedSubmission.evidenceIds,
+          },
+          {
+            inspectedEvidenceIds: storedSubmission.inspectedEvidenceIds,
+            discoveredContradictionIds:
+              storedSubmission.discoveredContradictionIds,
+            revealedHintIds: storedSubmission.revealedHintIds,
+            wrongLinkAttempts: storedSubmission.wrongLinkAttempts,
+          },
+          storedSubmission.submittedAt
+        );
+        try {
+          const lbPos = await deps.store.getPlayerLeaderboardEntry(
+            caseDef,
+            userId
+          );
+          finalVerdict = {
+            ...builtVerdict,
+            rank: lbPos.entry?.rank ?? null,
+            totalRankedPlayers: lbPos.totalPlayers,
+          };
+        } catch {
+          finalVerdict = {
+            ...builtVerdict,
+            rank: null,
+          };
+        }
+      }
+    }
+
     return c.json<CurrentCaseResponse>(
       {
         isAuthenticated: true,
         caseData: sanitizeCaseForPlayer(caseDef, state),
         progress: toPlayerProgress(caseDef, state),
+        finalVerdict,
       },
       200
     );
@@ -109,7 +215,20 @@ export const createCaseRouter = (deps: CaseRoutesDeps) => {
       );
     }
 
-    const state = await deps.store.getState(caseDef, userId);
+    let state;
+    try {
+      state = await deps.store.getState(caseDef, userId);
+    } catch {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          code: 'STORAGE_ERROR',
+          message:
+            'Unable to load investigation progress right now. Please try again.',
+        },
+        500
+      );
+    }
     return c.json<ProgressResponse>(
       {
         isAuthenticated: true,
@@ -167,7 +286,20 @@ export const createCaseRouter = (deps: CaseRoutesDeps) => {
       );
     }
 
-    const currentState = await deps.store.getState(caseDef, userId);
+    let currentState;
+    try {
+      currentState = await deps.store.getState(caseDef, userId);
+    } catch {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          code: 'STORAGE_ERROR',
+          message:
+            'Unable to verify investigation state right now. Please try again.',
+        },
+        500
+      );
+    }
     if (currentState.isLocked) {
       return c.json<ApiErrorResponse>(
         {
@@ -179,12 +311,25 @@ export const createCaseRouter = (deps: CaseRoutesDeps) => {
       );
     }
 
-    const recorded = await deps.store.recordEvidenceInspection(
-      caseDef,
-      userId,
-      evidenceItem.id,
-      getNow()
-    );
+    let recorded;
+    try {
+      recorded = await deps.store.recordEvidenceInspection(
+        caseDef,
+        userId,
+        evidenceItem.id,
+        getNow()
+      );
+    } catch {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          code: 'STORAGE_ERROR',
+          message:
+            'Unable to save forensic inspection progress right now. Please try again.',
+        },
+        500
+      );
+    }
 
     return c.json<InspectEvidenceResponse>(
       {
@@ -233,7 +378,20 @@ export const createCaseRouter = (deps: CaseRoutesDeps) => {
       );
     }
 
-    const currentState = await deps.store.getState(caseDef, userId);
+    let currentState;
+    try {
+      currentState = await deps.store.getState(caseDef, userId);
+    } catch {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          code: 'STORAGE_ERROR',
+          message:
+            'Unable to read investigation state right now. Please try again.',
+        },
+        500
+      );
+    }
     const evaluation = evaluateContradictionPair(
       caseDef,
       currentState,
@@ -248,12 +406,25 @@ export const createCaseRouter = (deps: CaseRoutesDeps) => {
     }
 
     if (evaluation.matched) {
-      const recorded = await deps.store.recordContradictionDiscovery(
-        caseDef,
-        userId,
-        evaluation.contradictionId,
-        getNow()
-      );
+      let recorded;
+      try {
+        recorded = await deps.store.recordContradictionDiscovery(
+          caseDef,
+          userId,
+          evaluation.contradictionId,
+          getNow()
+        );
+      } catch {
+        return c.json<ApiErrorResponse>(
+          {
+            status: 'error',
+            code: 'STORAGE_ERROR',
+            message:
+              'Unable to save contradiction progress right now. Please try again.',
+          },
+          500
+        );
+      }
 
       return c.json<ContradictionEvaluationResponse>(
         {
@@ -274,11 +445,24 @@ export const createCaseRouter = (deps: CaseRoutesDeps) => {
       );
     }
 
-    const updatedState = await deps.store.incrementWrongLinkAttempts(
-      caseDef,
-      userId,
-      getNow()
-    );
+    let updatedState;
+    try {
+      updatedState = await deps.store.incrementWrongLinkAttempts(
+        caseDef,
+        userId,
+        getNow()
+      );
+    } catch {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          code: 'STORAGE_ERROR',
+          message:
+            'Unable to record board attempt right now. Please try again.',
+        },
+        500
+      );
+    }
 
     return c.json<ContradictionEvaluationResponse>(
       {
@@ -295,6 +479,430 @@ export const createCaseRouter = (deps: CaseRoutesDeps) => {
       },
       200
     );
+  });
+
+  router.get('/hints', async (c) => {
+    const caseDef = resolveRequestedCase(c.req.query('caseId'));
+    if (!caseDef) {
+      return c.json<ApiErrorResponse>(
+        { status: 'error', message: 'Requested case was not found.' },
+        404
+      );
+    }
+
+    const ctx = deps.getContext();
+    const userId = ctx.userId?.trim();
+    const hintPenaltyPoints = caseDef.solution.scoringRules.hintPenaltyPoints;
+
+    if (!userId) {
+      const guestSnapshot = getSequentialHintSnapshot(caseDef, null);
+      return c.json<HintsStatusResponse>(
+        {
+          isAuthenticated: false,
+          caseId: caseDef.metadata.id,
+          currentLevel: guestSnapshot.currentLevel,
+          maxHints: guestSnapshot.maxHints,
+          nextLevel: guestSnapshot.nextLevel,
+          allHintsUnlocked: guestSnapshot.allHintsUnlocked,
+          hintPenaltyPoints,
+          revealedHints: guestSnapshot.revealedHints,
+          progress: null,
+        },
+        200
+      );
+    }
+
+    let state;
+    try {
+      state = await deps.store.getState(caseDef, userId);
+    } catch {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          code: 'STORAGE_ERROR',
+          message:
+            'Unable to load hint progress right now. Please try again.',
+        },
+        500
+      );
+    }
+
+    const snapshot = getSequentialHintSnapshot(caseDef, state);
+    return c.json<HintsStatusResponse>(
+      {
+        isAuthenticated: true,
+        caseId: caseDef.metadata.id,
+        currentLevel: snapshot.currentLevel,
+        maxHints: snapshot.maxHints,
+        nextLevel: snapshot.nextLevel,
+        allHintsUnlocked: snapshot.allHintsUnlocked,
+        hintPenaltyPoints,
+        revealedHints: snapshot.revealedHints,
+        progress: toPlayerProgress(caseDef, state),
+      },
+      200
+    );
+  });
+
+  router.post('/hint', async (c) => {
+    const caseDef = resolveRequestedCase(c.req.query('caseId'));
+    if (!caseDef) {
+      return c.json<ApiErrorResponse>(
+        { status: 'error', message: 'Requested case was not found.' },
+        404
+      );
+    }
+
+    const ctx = deps.getContext();
+    const userId = ctx.userId?.trim();
+    if (!userId) {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          message: 'Sign in to Reddit to unlock progressive detective hints.',
+        },
+        401
+      );
+    }
+
+    const parsed = await parseOptionalJsonBodySafe(() => c.req.text());
+    if (!parsed.ok) {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          code: 'INVALID_PAYLOAD',
+          message: 'Request body must be valid JSON.',
+        },
+        400
+      );
+    }
+
+    let currentState;
+    try {
+      currentState = await deps.store.getState(caseDef, userId);
+    } catch {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          code: 'STORAGE_ERROR',
+          message:
+            'Unable to read hint progress right now. Please try again.',
+        },
+        500
+      );
+    }
+
+    const resolution = resolveProgressiveHintRequest(
+      caseDef,
+      currentState,
+      parsed.value
+    );
+    if (!resolution.ok) {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          code: resolution.code,
+          message: resolution.message,
+        },
+        resolution.httpStatus
+      );
+    }
+
+    const hintPenaltyPoints = caseDef.solution.scoringRules.hintPenaltyPoints;
+
+    if (resolution.alreadyUnlocked) {
+      const snapshot = getSequentialHintSnapshot(caseDef, currentState);
+      const revealedAt =
+        currentState.revealedHintTimestamps[resolution.hint.id] ?? '';
+      return c.json<RequestHintResponse>(
+        {
+          caseId: caseDef.metadata.id,
+          alreadyUnlocked: true,
+          hint: shapeRevealedHint(resolution.hint, revealedAt),
+          currentLevel: snapshot.currentLevel,
+          maxHints: snapshot.maxHints,
+          nextLevel: snapshot.nextLevel,
+          allHintsUnlocked: snapshot.allHintsUnlocked,
+          hintPenaltyPoints,
+          progress: toPlayerProgress(caseDef, currentState),
+        },
+        200
+      );
+    }
+
+    let recorded;
+    try {
+      recorded = await deps.store.recordHintReveal(
+        caseDef,
+        userId,
+        resolution.hint.id,
+        getNow()
+      );
+    } catch {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          code: 'STORAGE_ERROR',
+          message:
+            'Unable to save hint progress right now. Please try again.',
+        },
+        500
+      );
+    }
+
+    const updatedSnapshot = getSequentialHintSnapshot(caseDef, recorded.state);
+    return c.json<RequestHintResponse>(
+      {
+        caseId: caseDef.metadata.id,
+        alreadyUnlocked: recorded.alreadyRevealed,
+        hint: shapeRevealedHint(resolution.hint, recorded.revealedAt),
+        currentLevel: updatedSnapshot.currentLevel,
+        maxHints: updatedSnapshot.maxHints,
+        nextLevel: updatedSnapshot.nextLevel,
+        allHintsUnlocked: updatedSnapshot.allHintsUnlocked,
+        hintPenaltyPoints,
+        progress: toPlayerProgress(caseDef, recorded.state),
+      },
+      200
+    );
+  });
+
+  router.post('/accuse', async (c) => {
+    const caseDef = resolveRequestedCase(c.req.query('caseId'));
+    if (!caseDef) {
+      return c.json<ApiErrorResponse>(
+        { status: 'error', message: 'Requested case was not found.' },
+        404
+      );
+    }
+
+    const ctx = deps.getContext();
+    const userId = ctx.userId?.trim();
+    if (!userId) {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          message: 'Sign in to Reddit to submit your final accusation.',
+        },
+        401
+      );
+    }
+
+    const parsed = await parseJsonBodySafe(() => c.req.json());
+    if (!parsed.ok) {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          code: 'INVALID_PAYLOAD',
+          message:
+            'Request body must be valid JSON with suspectId and two evidenceIds.',
+        },
+        400
+      );
+    }
+
+    let currentState;
+    try {
+      currentState = await deps.store.getState(caseDef, userId);
+    } catch {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          code: 'STORAGE_ERROR',
+          message:
+            'Unable to read investigation progress right now. Please try again.',
+        },
+        500
+      );
+    }
+    const validation = validateFinalAccusation(
+      caseDef,
+      currentState,
+      parsed.value
+    );
+    if (!validation.ok) {
+      return c.json<ApiErrorResponse>(
+        { status: 'error', code: validation.code, message: validation.message },
+        validation.httpStatus
+      );
+    }
+
+    const nowIso = getNow();
+    let lockAcquired;
+    try {
+      lockAcquired = await deps.store.tryAcquireAccusationLock(
+        caseDef,
+        userId,
+        nowIso
+      );
+    } catch {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          code: 'STORAGE_ERROR',
+          message:
+            'Unable to lock your final accusation right now. Please try again.',
+        },
+        500
+      );
+    }
+    if (!lockAcquired) {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          code: 'CASE_LOCKED',
+          message:
+            'You have already submitted your final accusation for this case.',
+        },
+        409
+      );
+    }
+
+    const verdict = buildFinalVerdictResult(
+      caseDef,
+      validation.submission,
+      {
+        inspectedEvidenceIds: currentState.inspectedEvidenceIds,
+        discoveredContradictionIds: currentState.discoveredContradictionIds,
+        revealedHintIds: currentState.revealedHintIds,
+        wrongLinkAttempts: currentState.wrongLinkAttempts,
+      },
+      nowIso
+    );
+
+    try {
+      await deps.store.recordAccusationSubmission(
+        caseDef,
+        userId,
+        validation.submission,
+        currentState,
+        verdict.score,
+        nowIso
+      );
+    } catch {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          code: 'STORAGE_ERROR',
+          message:
+            'Unable to save your final accusation verdict right now. Please try again.',
+        },
+        500
+      );
+    }
+
+    let resolvedUsername: string | undefined;
+    if (deps.getCurrentUsername) {
+      try {
+        resolvedUsername = await deps.getCurrentUsername();
+      } catch {
+        resolvedUsername = undefined;
+      }
+    }
+    const displayName = formatPublicDetectiveName(resolvedUsername);
+
+    let rank: number | null;
+    let totalRankedPlayers: number | undefined;
+    try {
+      const lbRecorded = await deps.store.recordLeaderboardEntry(
+        caseDef,
+        userId,
+        {
+          displayName,
+          totalScore: verdict.score.totalScore,
+          grade: verdict.score.grade,
+          verdict: verdict.score.verdict,
+          completedAt: nowIso,
+        }
+      );
+      rank = lbRecorded.rank;
+      totalRankedPlayers = lbRecorded.totalPlayers;
+    } catch {
+      rank = null;
+    }
+
+    let lockedState;
+    try {
+      lockedState = await deps.store.getState(caseDef, userId);
+    } catch {
+      lockedState = {
+        ...currentState,
+        updatedAt: nowIso,
+        isLocked: true,
+      };
+    }
+    return c.json<SubmitAccusationResponse>(
+      {
+        caseId: caseDef.metadata.id,
+        verdict: {
+          ...verdict,
+          rank,
+          ...(totalRankedPlayers !== undefined ? { totalRankedPlayers } : {}),
+        },
+        progress: toPlayerProgress(caseDef, lockedState),
+      },
+      200
+    );
+  });
+
+  router.get('/leaderboard', async (c) => {
+    const caseDef = resolveRequestedCase(c.req.query('caseId'));
+    if (!caseDef) {
+      return c.json<ApiErrorResponse>(
+        { status: 'error', message: 'Requested case was not found.' },
+        404
+      );
+    }
+
+    const pagination = parseLeaderboardPagination(
+      c.req.query('offset'),
+      c.req.query('limit')
+    );
+    if (!pagination.ok) {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          code: 'INVALID_PAGINATION',
+          message: pagination.message,
+        },
+        400
+      );
+    }
+
+    const ctx = deps.getContext();
+    const userId = ctx.userId?.trim() || undefined;
+
+    try {
+      const page = await deps.store.getLeaderboardPage(caseDef, {
+        offset: pagination.offset,
+        limit: pagination.limit,
+        currentUserId: userId,
+      });
+
+      return c.json<LeaderboardResponse>(
+        {
+          isAuthenticated: Boolean(userId),
+          caseId: caseDef.metadata.id,
+          totalPlayers: page.totalPlayers,
+          offset: pagination.offset,
+          limit: pagination.limit,
+          hasMore: page.hasMore,
+          entries: page.entries,
+          currentPlayer: userId ? page.currentPlayer : null,
+        },
+        200
+      );
+    } catch {
+      return c.json<ApiErrorResponse>(
+        {
+          status: 'error',
+          code: 'STORAGE_ERROR',
+          message:
+            'Unable to load the detective leaderboard right now. Please try again.',
+        },
+        500
+      );
+    }
   });
 
   return router;

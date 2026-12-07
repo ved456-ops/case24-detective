@@ -7,19 +7,19 @@
 @import '@fontsource/jetbrains-mono/latin-500.css';
 
 @theme {
-  --color-noir-bg: #0d0f14;
-  --color-noir-surface: #141923;
-  --color-noir-elevated: #1b2230;
-  --color-noir-border: #263043;
-  --color-noir-gold: #c9a45c;
-  --color-noir-gold-soft: #e0c385;
-  --color-noir-crimson: #c93b3b;
-  --color-noir-ink: #eceae4;
-  --color-noir-muted: #96a0b2;
-  --color-noir-parchment: #e7dfd0;
-  --color-noir-parchment-edge: #c4b79e;
-  --color-noir-parchment-ink: #191d26;
-  --color-noir-parchment-muted: #4b473e;
+  --color-noir-bg: #0e0b08;
+  --color-noir-surface: #17120d;
+  --color-noir-elevated: #221a13;
+  --color-noir-border: #3a2d1f;
+  --color-noir-gold: #d2a85a;
+  --color-noir-gold-soft: #ebd096;
+  --color-noir-crimson: #b8322c;
+  --color-noir-ink: #f1eadc;
+  --color-noir-muted: #a89982;
+  --color-noir-parchment: #ece1cb;
+  --color-noir-parchment-edge: #c3ae87;
+  --color-noir-parchment-ink: #1e1812;
+  --color-noir-parchment-muted: #5b4d3a;
 
   --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
@@ -28,20 +28,20 @@
 
 :root {
   color-scheme: dark;
-  --noir-bg: #0d0f14;
-  --noir-surface: #141923;
-  --noir-elevated: #1b2230;
-  --noir-border: #263043;
-  --noir-gold: #c9a45c;
-  --noir-gold-dim: rgba(201, 164, 92, 0.14);
-  --noir-crimson: #c93b3b;
-  --noir-crimson-dim: rgba(201, 59, 59, 0.16);
-  --noir-ink: #eceae4;
-  --noir-muted: #96a0b2;
-  --noir-parchment: #e7dfd0;
-  --noir-parchment-edge: #c4b79e;
-  --noir-parchment-ink: #191d26;
-  --noir-parchment-muted: #4b473e;
+  --noir-bg: #0e0b08;
+  --noir-surface: #17120d;
+  --noir-elevated: #221a13;
+  --noir-border: #3a2d1f;
+  --noir-gold: #d2a85a;
+  --noir-gold-dim: rgba(210, 168, 90, 0.16);
+  --noir-crimson: #b8322c;
+  --noir-crimson-dim: rgba(184, 50, 44, 0.18);
+  --noir-ink: #f1eadc;
+  --noir-muted: #a89982;
+  --noir-parchment: #ece1cb;
+  --noir-parchment-edge: #c3ae87;
+  --noir-parchment-ink: #1e1812;
+  --noir-parchment-muted: #5b4d3a;
 }
 
 *,
@@ -69,7 +69,7 @@ button:focus-visible,
 a:focus-visible,
 select:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--noir-gold-soft, #e0c385);
+  outline: 2px solid var(--noir-gold-soft, #ebd096);
   outline-offset: 2px;
 }
 
@@ -81,59 +81,1503 @@ select:focus-visible,
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background-color: var(--noir-bg);
-  background-image: radial-gradient(
-    ellipse at top,
-    rgba(27, 34, 48, 0.58) 0%,
-    rgba(13, 15, 20, 0) 68%
-  );
+  background-color: #0d0906;
+  background-image:
+    radial-gradient(
+      ellipse 78% 54% at 50% 8%,
+      rgba(240, 192, 108, 0.16) 0%,
+      rgba(20, 14, 9, 0.72) 56%,
+      rgba(8, 6, 4, 0.92) 100%
+    ),
+    url('../assets/detective-desk-bg.jpg');
+  background-size: cover;
+  background-position: center;
 }
 
 .noir-dossier-card {
-  background-color: var(--noir-surface);
-  border: 1px solid var(--noir-border);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  background:
+    linear-gradient(180deg, rgba(46, 34, 22, 0.72) 0%, rgba(22, 16, 11, 0.96) 35%),
+    rgba(19, 14, 10, 0.95);
+  border: 1.5px solid #4a3723;
+  box-shadow:
+    inset 0 1px 0 rgba(245, 216, 158, 0.14),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.45),
+    0 16px 40px rgba(0, 0, 0, 0.72);
 }
 
 .noir-parchment {
-  background-color: var(--noir-parchment);
+  background:
+    radial-gradient(ellipse 90% 45% at 50% 0%, rgba(255, 250, 238, 0.48) 0%, transparent 65%),
+    linear-gradient(180deg, #efe5d1 0%, #e4d6bc 100%);
   color: var(--noir-parchment-ink);
   border: 1px solid var(--noir-parchment-edge);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 6px 20px rgba(0, 0, 0, 0.35);
+    inset 0 1px 0 rgba(255, 252, 242, 0.72),
+    0 8px 22px rgba(0, 0, 0, 0.45);
 }
 
+/* Authentic wooden-framed detective corkboard (Reference Image 1) */
 .noir-board-surface {
-  background-color: #111620;
+  position: relative;
+  background-color: #3a2617;
   background-image:
-    radial-gradient(rgba(201, 164, 92, 0.08) 1px, transparent 1px),
-    linear-gradient(180deg, rgba(20, 25, 35, 0.85), rgba(13, 15, 20, 0.96));
-  background-size:
-    20px 20px,
-    100% 100%;
-  border: 1px solid var(--noir-border);
+    radial-gradient(ellipse 72% 48% at 50% 6%, rgba(255, 214, 136, 0.22) 0%, transparent 66%),
+    linear-gradient(180deg, rgba(18, 11, 6, 0.24) 0%, rgba(16, 10, 6, 0.52) 100%),
+    url('../assets/corkboard-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  border: 7px solid #352112;
+  outline: 1px solid rgba(235, 198, 132, 0.28);
+  box-shadow:
+    inset 0 0 42px rgba(0, 0, 0, 0.78),
+    inset 0 2px 0 rgba(255, 222, 162, 0.22),
+    0 22px 52px rgba(0, 0, 0, 0.82);
+}
+
+/* Pinned yellow manila sticky note (Reference Images 1 & 2) */
+.noir-sticky-note {
+  position: relative;
+  background:
+    linear-gradient(165deg, #f3e4a8 0%, #e5d18c 65%, #d6be74 100%);
+  color: #241b11;
+  border: 1px solid #bba25b;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 251, 224, 0.75),
+    0 8px 18px rgba(0, 0, 0, 0.48);
+}
+
+/* Pinned Polaroid suspect photo frame (Reference Images 1 & 2) */
+.noir-polaroid {
+  position: relative;
+  background: linear-gradient(180deg, #f6f0e4 0%, #e8decb 100%);
+  padding: 6px 6px 20px;
+  border-radius: 2px;
+  border: 1px solid #cbbba0;
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.noir-polaroid img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.06) sepia(0.14);
 }
 
 .noir-stamp {
-  border: 1px solid rgba(201, 59, 59, 0.55);
+  border: 1.5px solid rgba(184, 50, 44, 0.7);
   background-color: var(--noir-crimson-dim);
-  color: #f3a1a1;
+  color: #f4aca4;
   letter-spacing: 0.14em;
+  box-shadow: inset 0 0 0 1px rgba(184, 50, 44, 0.18);
 }
 
 .noir-gold-badge {
-  border: 1px solid rgba(201, 164, 92, 0.42);
+  border: 1px solid rgba(210, 168, 90, 0.46);
   background-color: var(--noir-gold-dim);
-  color: #e0c385;
+  color: #ebd096;
   letter-spacing: 0.1em;
 }
 
 .noir-red-pin {
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
   border-radius: 9999px;
-  background: radial-gradient(circle at 35% 35%, #ff8b8b 0%, #c93b3b 58%, #7d1b1b 100%);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
-  border: 1px solid rgba(255, 220, 220, 0.35);
+  background: radial-gradient(circle at 35% 32%, #ff938b 0%, #c6362e 56%, #741612 100%);
+  box-shadow:
+    0 3px 7px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(255, 215, 210, 0.32);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.noir-brass-pin {
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 34% 30%, #fae3aa 0%, #c99b4a 58%, #5f4217 100%);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.68);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* ================================================================
+   Full-Screen Cinematic Classified Case Opening (Reference Image 3)
+   ================================================================ */
+.c24-opening {
+  background-color: #090705;
+  transition: opacity 480ms ease, transform 480ms ease;
+}
+
+.noir-opening-screen--exiting {
+  opacity: 0;
+  transform: scale(1.02);
+  pointer-events: none;
+}
+
+.c24-desk-photo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-size: cover;
+  background-position: center;
+  filter: brightness(0.84) contrast(1.06);
+  transform: scale(1.02);
+}
+
+.c24-desk-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 56% 52% at 50% 46%,
+      rgba(25, 18, 12, 0.16) 0%,
+      rgba(12, 9, 6, 0.56) 62%,
+      rgba(6, 4, 3, 0.86) 100%
+    );
+}
+
+.c24-lamp-cone {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 52% 48% at 62% 28%,
+    rgba(255, 214, 138, 0.24) 0%,
+    rgba(218, 162, 78, 0.1) 42%,
+    transparent 74%
+  );
+  animation: c24LampBreathe 6.5s ease-in-out infinite;
+  transition: opacity 500ms ease, filter 500ms ease;
+}
+
+.c24-lamp-cone--bright {
+  background: radial-gradient(
+    ellipse 64% 58% at 56% 36%,
+    rgba(255, 224, 156, 0.32) 0%,
+    rgba(218, 162, 78, 0.14) 48%,
+    transparent 78%
+  );
+}
+
+.c24-dust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.24;
+  background-image:
+    radial-gradient(circle at 26% 32%, rgba(246, 218, 162, 0.55) 1px, transparent 1.5px),
+    radial-gradient(circle at 64% 28%, rgba(246, 218, 162, 0.45) 1px, transparent 1.5px),
+    radial-gradient(circle at 48% 58%, rgba(246, 218, 162, 0.38) 1px, transparent 1.5px),
+    radial-gradient(circle at 72% 62%, rgba(246, 218, 162, 0.32) 1px, transparent 1.5px);
+  animation: c24DustDrift 14s ease-in-out infinite;
+}
+
+.c24-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: radial-gradient(rgba(236, 224, 202, 0.85) 0.55px, transparent 0.55px);
+  background-size: 3px 3px;
+}
+
+.c24-rec-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: #b8322c;
+  box-shadow: 0 0 8px rgba(184, 50, 44, 0.75);
+  flex-shrink: 0;
+}
+
+/* Physical Kraft-Manila Classified Folder (Reference Image 3) */
+.c24-folder-wrap {
+  position: relative;
+  width: min(370px, 90vw);
+  perspective: 1600px;
+}
+
+.c24-folder-shadow {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: -16px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.84) 0%, transparent 72%);
+  filter: blur(9px);
+  pointer-events: none;
+}
+
+.c24-folder {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 4.85;
+  max-height: 430px;
+  transform-style: preserve-3d;
+  cursor: pointer;
+  animation: c24FolderFloat 6.5s ease-in-out infinite;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.c24-folder:hover {
+  transform: translateY(-4px) rotateX(2deg) rotateZ(-0.4deg);
+}
+
+.c24-folder--opening {
+  animation: none;
+  cursor: default;
+}
+
+.c24-folder-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px 8px 8px 3px;
+  background: linear-gradient(160deg, #b8915c 0%, #987343 58%, #75562f 100%);
+  border: 1px solid rgba(235, 209, 161, 0.35);
+  box-shadow:
+    6px 6px 0 -1px rgba(164, 132, 86, 0.88),
+    12px 14px 32px rgba(0, 0, 0, 0.78);
+}
+
+.c24-folder-tab {
+  position: absolute;
+  top: -22px;
+  left: 16px;
+  padding: 5px 14px 4px;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(180deg, #d0ab73 0%, #b58e57 100%);
+  border: 1px solid rgba(242, 221, 179, 0.45);
+  border-bottom: none;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #24190d;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.4);
+}
+
+.c24-folder-paper {
+  position: absolute;
+  inset: 10px 12px 10px 14px;
+  border-radius: 2px;
+  padding: 20px 18px;
+  background: linear-gradient(180deg, #efe7d6 0%, #e4d8c0 100%);
+  border: 1px solid #c9b998;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.c24-folder--opening .c24-folder-paper {
+  transform: translateY(-14px) scale(1.02);
+}
+
+.c24-paper-kicker {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #6b5c46;
+}
+
+.c24-paper-title {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: #1e1812;
+}
+
+.c24-paper-lines {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.c24-paper-lines span {
+  display: block;
+  height: 6px;
+  border-radius: 2px;
+  background: rgba(84, 68, 46, 0.18);
+}
+
+.c24-paper-lines span:nth-child(2) {
+  width: 84%;
+}
+
+.c24-paper-lines span:nth-child(4) {
+  width: 72%;
+}
+
+.c24-paper-lines span:nth-child(5) {
+  width: 58%;
+}
+
+.c24-folder-cover {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transition: transform 920ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.c24-folder--opening .c24-folder-cover {
+  transform: rotateY(-138deg);
+}
+
+.c24-cover-front,
+.c24-cover-inside {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px 8px 8px 3px;
+  backface-visibility: hidden;
+}
+
+.c24-cover-front {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 0 0 16px;
+  background:
+    radial-gradient(ellipse 95% 58% at 72% 16%, rgba(255, 232, 184, 0.42) 0%, transparent 62%),
+    linear-gradient(155deg, #d7b27b 0%, #c1975e 52%, #9f7845 100%);
+  border: 1px solid rgba(246, 224, 182, 0.55);
+  box-shadow:
+    inset 14px 0 22px rgba(56, 36, 16, 0.28),
+    inset 0 1px 0 rgba(255, 245, 222, 0.5),
+    0 22px 48px rgba(0, 0, 0, 0.72);
+}
+
+.c24-cover-inside {
+  transform: rotateY(180deg);
+  background: linear-gradient(160deg, #b58d58 0%, #926d3f 100%);
+  border: 1px solid rgba(90, 66, 36, 0.45);
+}
+
+/* Signature Black & Red Hazard Header Strip (Reference Image 3) */
+.c24-hazard-banner {
+  background: #14110f;
+  color: #f4ece0;
+  padding: 10px 14px 8px;
+  border-bottom: 3px solid #b8322c;
+  position: relative;
+}
+
+.c24-hazard-stripes {
+  height: 7px;
+  margin-top: 6px;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #c6392c 0px,
+    #c6392c 7px,
+    #14110f 7px,
+    #14110f 14px
+  );
+  opacity: 0.92;
+}
+
+/* Circular Distressed Red Ink Stamp (Reference Image 3) */
+.c24-circular-stamp {
+  width: 136px;
+  height: 136px;
+  border-radius: 9999px;
+  border: 3px solid rgba(154, 34, 28, 0.78);
+  box-shadow:
+    inset 0 0 0 3px rgba(154, 34, 28, 0.22),
+    inset 0 0 0 6px rgba(154, 34, 28, 0.42);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 10px;
+  transform: rotate(-10deg);
+  color: #8f1f1a;
+  background: rgba(154, 34, 28, 0.06);
+}
+
+/* Crisp White Case Sticker Label (Reference Image 3) */
+.c24-case-sticker {
+  margin: 0 16px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #faf6ee 0%, #ede6d8 100%);
+  border: 1px solid rgba(82, 62, 38, 0.35);
+  box-shadow: 0 4px 12px rgba(42, 28, 12, 0.28);
+  padding: 10px 12px;
+  color: #1f1710;
+}
+
+.c24-primary-btn {
+  min-height: 48px;
+  padding: 12px 28px;
+  border-radius: 2px;
+  border: 1px solid rgba(242, 214, 152, 0.72);
+  background: linear-gradient(180deg, #ddb569 0%, #b88b3e 100%);
+  color: #160f08;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.65),
+    0 0 28px rgba(210, 168, 90, 0.3);
+  transition: transform 180ms ease, filter 180ms ease, box-shadow 180ms ease;
+}
+
+.c24-primary-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.7),
+    0 0 36px rgba(235, 208, 150, 0.42);
+}
+
+.c24-primary-btn:disabled {
+  opacity: 0.68;
+  cursor: default;
+}
+
+/* Revealed Case Document */
+.c24-document {
+  position: relative;
+  width: min(620px, 100%);
+  border-radius: 3px;
+  padding: clamp(20px, 4vw, 34px);
+  background:
+    radial-gradient(ellipse 90% 45% at 50% 0%, rgba(255, 250, 238, 0.65) 0%, transparent 65%),
+    linear-gradient(180deg, #efe6d3 0%, #e3d5ba 100%);
+  border: 1px solid #bfa982;
+  color: #1e1913;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 252, 244, 0.82);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: c24DocAppear 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.c24-doc-clip {
+  position: absolute;
+  top: -10px;
+  left: 26px;
+  width: 24px;
+  height: 34px;
+  border: 2px solid #7e7466;
+  border-radius: 12px;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.c24-doc-stamp {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  padding: 4px 10px;
+  border: 2px solid rgba(152, 43, 36, 0.78);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #932720;
+  transform: rotate(7deg);
+  background: rgba(152, 43, 36, 0.06);
+  pointer-events: none;
+}
+
+.c24-doc-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.85rem, 5.5vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.015em;
+  color: #18130e;
+}
+
+.c24-doc-rule {
+  height: 2px;
+  width: 112px;
+  background: linear-gradient(90deg, #9b2d26 0%, #c9a45c 68%, transparent 100%);
+  transform-origin: left center;
+  animation: c24RuleExpand 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.c24-doc-meta {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 10px 18px;
+  padding: 12px 14px;
+  border-radius: 2px;
+  background: rgba(54, 42, 26, 0.06);
+  border: 1px solid rgba(132, 111, 78, 0.28);
+}
+
+@media (min-width: 640px) {
+  .c24-doc-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.c24-doc-meta dt {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #6f5d44;
+}
+
+.c24-doc-meta dd {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #211b14;
+  line-height: 1.4;
+}
+
+.c24-doc-summary {
+  margin: 0;
+  padding: 14px 16px;
+  border-left: 3px solid #9b2d26;
+  background: rgba(255, 250, 240, 0.55);
+  border-radius: 0 2px 2px 0;
+  font-size: clamp(0.9rem, 2.4vw, 1rem);
+  line-height: 1.65;
+  color: #1d1711;
+}
+
+.c24-doc-summary-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #8f2822;
+  margin-bottom: 6px;
+}
+
+.c24-enter-btn {
+  min-height: 46px;
+  padding: 11px 22px;
+  border-radius: 2px;
+  border: 1px solid #2b2116;
+  background: #1a140e;
+  color: #ecd092;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.c24-enter-btn:hover:not(:disabled) {
+  background: #2c2015;
+  color: #f9e4b4;
+  transform: translateY(-1px);
+}
+
+.c24-enter-btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.c24-reveal {
+  animation: c24FadeUp 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.noir-dossier-reveal {
+  animation: c24FadeUp 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes c24LampBreathe {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes c24DustDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(6px, -10px, 0);
+  }
+}
+
+@keyframes c24FolderFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes c24DocAppear {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes c24FadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes c24RuleExpand {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c24-lamp-cone,
+  .c24-dust,
+  .c24-folder,
+  .c24-document,
+  .c24-doc-rule,
+  .c24-reveal,
+  .noir-dossier-reveal {
+    animation: none !important;
+  }
+  .c24-opening,
+  .c24-folder,
+  .c24-folder-cover,
+  .c24-folder-paper,
+  .c24-lamp-cone {
+    transition: none !important;
+  }
+}
+
+/* =========================================================================
+   Interactive Visual Crime Scene & Comic Dialogue Stage
+   ========================================================================= */
+.c24-scene-stage {
+  background-color: #0e0a07;
+}
+
+.c24-scene-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 42%;
+  filter: brightness(0.86) contrast(1.06) saturate(0.95);
+  pointer-events: none;
+}
+
+.c24-scene-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(12, 8, 5, 0.25) 0%,
+      rgba(12, 8, 5, 0.35) 38%,
+      rgba(12, 8, 5, 0.88) 76%,
+      rgba(12, 8, 5, 0.96) 100%
+    ),
+    radial-gradient(
+      ellipse 80% 55% at 50% 34%,
+      rgba(240, 190, 112, 0.14) 0%,
+      transparent 70%
+    );
+}
+
+.c24-hotspot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px 3px 5px;
+  border-radius: 9999px;
+  border: 1px solid rgba(236, 206, 142, 0.72);
+  background: rgba(18, 13, 9, 0.86);
+  color: #f4ead6;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.72);
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.c24-hotspot:hover,
+.c24-hotspot--active {
+  transform: translate(-50%, -50%) scale(1.08);
+  border-color: #f3d58e;
+  background: rgba(34, 24, 15, 0.96);
+  z-index: 20;
+}
+
+.c24-hotspot--inspected {
+  border-color: rgba(184, 214, 148, 0.72);
+}
+
+.c24-hotspot-ring {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #d2a85a;
+  box-shadow: 0 0 0 0 rgba(210, 168, 90, 0.7);
+  animation: c24HotspotPulse 2.4s ease-out infinite;
+  flex-shrink: 0;
+}
+
+.c24-hotspot--inspected .c24-hotspot-ring {
+  background: #8cc474;
+  animation: none;
+}
+
+.c24-hotspot-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #f1d38e;
+}
+
+.c24-hotspot-tip {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #dfd3bc;
+  white-space: nowrap;
+}
+
+.c24-hotspot-card {
+  animation: c24BubbleIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Comic / Visual-Novel Speech Bubble Box Above Speaking Character */
+.c24-dialogue-bubble {
+  position: relative;
+  background: linear-gradient(180deg, #f6eedc 0%, #eadcc0 100%);
+  border: 2px solid #9c7a44;
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 252, 244, 0.85);
+  animation: c24BubbleIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.c24-dialogue-bubble:hover {
+  border-color: #d2a85a;
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.82),
+    0 0 24px rgba(210, 168, 90, 0.24),
+    inset 0 1px 0 rgba(255, 252, 244, 0.9);
+}
+
+.c24-dialogue-tail {
+  position: absolute;
+  bottom: -9px;
+  width: 16px;
+  height: 16px;
+  background: #eadcc0;
+  border-right: 2px solid #9c7a44;
+  border-bottom: 2px solid #9c7a44;
+  transform: translateX(-50%) rotate(45deg);
+  transition: left 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.c24-character-slot--speaking {
+  transform: translateY(-4px);
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.72),
+    0 0 26px rgba(210, 168, 90, 0.25);
+}
+
+@keyframes c24BubbleIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes c24HotspotPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(210, 168, 90, 0.72);
+  }
+  70% {
+    box-shadow: 0 0 0 9px rgba(210, 168, 90, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(210, 168, 90, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c24-dialogue-bubble,
+  .c24-hotspot-card,
+  .c24-hotspot-ring {
+    animation: none !important;
+  }
+}
+
+/* =========================================================================
+   Landing Page — 4-Act Sticky Scrollytelling & Cursor-3D Engine
+   ========================================================================= */
+.c24-landing-scroll {
+  height: 100%;
+  height: 100dvh;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  background-color: #090705;
+}
+
+.c24-scroll-thread {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  z-index: 90;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #d9382e 0%, #e5b762 60%, #fff0c8 100%);
+  box-shadow:
+    0 0 20px rgba(229, 183, 98, 0.95),
+    0 0 10px rgba(217, 56, 46, 0.9);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.c24-cursor-spotlight {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: radial-gradient(
+    380px circle at var(--mx, 50%) var(--my, 38%),
+    rgba(255, 220, 146, 0.24) 0%,
+    rgba(218, 162, 74, 0.09) 36%,
+    transparent 68%
+  );
+  mix-blend-mode: screen;
+}
+
+.c24-cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(242, 208, 138, 0.88);
+  box-shadow:
+    0 0 20px rgba(210, 168, 90, 0.65),
+    inset 0 0 10px rgba(210, 168, 90, 0.25);
+  pointer-events: none;
+  z-index: 85;
+  transform: translate3d(-100px, -100px, 0);
+  transition: width 180ms ease, height 180ms ease, border-color 180ms ease, background-color 180ms ease;
+  will-change: transform;
+}
+
+.c24-cursor-ring--active {
+  width: 56px;
+  height: 56px;
+  border-color: #ffe09e;
+  background: rgba(210, 168, 90, 0.12);
+}
+
+.c24-tilt-stage {
+  perspective: 1200px;
+}
+
+.c24-tilt-folder {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.c24-tilt-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  background: radial-gradient(
+    250px circle at var(--sheen-x, 50%) var(--sheen-y, 25%),
+    rgba(255, 248, 224, 0.48) 0%,
+    rgba(255, 226, 164, 0.14) 44%,
+    transparent 75%
+  );
+  mix-blend-mode: screen;
+}
+
+/* Cinematic Shutter Launch Overlay when clicking PLAY CASE #01 */
+.c24-launch-shutter {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  background: radial-gradient(circle at center, #1b120b 0%, #060403 100%);
+  opacity: 0;
+  clip-path: circle(0% at 50% 50%);
+  transition:
+    opacity 320ms ease,
+    clip-path 520ms cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+.c24-launch-shutter--closing {
+  pointer-events: all;
+  opacity: 1;
+  clip-path: circle(150% at 50% 50%);
+}
+
+/* Mouse Wheel Scroll Prompt Pill */
+@keyframes c24WheelBounce {
+  0%,
+  100% {
+    transform: translateY(0px);
+    opacity: 0.95;
+  }
+  50% {
+    transform: translateY(6px);
+    opacity: 0.35;
+  }
+}
+
+.c24-wheel-dot {
+  animation: c24WheelBounce 1.6s ease-in-out infinite;
+}
+
+/* Smooth 3D Dossier Tab Transition inside Game Workspace */
+@keyframes c24TabEnter {
+  0% {
+    opacity: 0;
+    transform: perspective(1100px) translate3d(0, 18px, 0) rotateX(3.5deg) scale(0.988);
+    filter: blur(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1100px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+    filter: blur(0px);
+  }
+}
+
+.c24-tab-transition {
+  animation: c24TabEnter 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .c24-cursor-ring,
+  .c24-cursor-spotlight {
+    display: none;
+  }
+}
+
+/* =========================================================================
+   Tactile Video-Game UI Kit (Beveled Buttons, Manila Envelopes, Rain FX)
+   ========================================================================= */
+.c24-game-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 4px;
+  border: 1.5px solid #f7dfa4;
+  background: linear-gradient(180deg, #ecc574 0%, #c9963e 55%, #a87726 100%);
+  color: #160e05;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 rgba(255, 244, 214, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.75),
+    0 4px 0 #5f4012,
+    0 10px 24px rgba(0, 0, 0, 0.72);
+  cursor: pointer;
+  transition: transform 120ms ease, filter 140ms ease, box-shadow 120ms ease;
+}
+
+.c24-game-btn-gold:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.85),
+    0 5px 0 #5f4012,
+    0 14px 28px rgba(0, 0, 0, 0.78),
+    0 0 22px rgba(236, 197, 116, 0.38);
+}
+
+.c24-game-btn-gold:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.5),
+    0 1px 0 #5f4012,
+    0 4px 10px rgba(0, 0, 0, 0.65);
+}
+
+.c24-game-btn-gold:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.c24-game-btn-crimson {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 4px;
+  border: 1.5px solid #f28b82;
+  background: linear-gradient(180deg, #d84339 0%, #ad2820 60%, #891c16 100%);
+  color: #fff6ee;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 208, 202, 0.45),
+    0 4px 0 #4d0e0a,
+    0 10px 24px rgba(0, 0, 0, 0.72);
+  cursor: pointer;
+  transition: transform 120ms ease, filter 140ms ease, box-shadow 120ms ease;
+}
+
+.c24-game-btn-crimson:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 208, 202, 0.55),
+    0 5px 0 #4d0e0a,
+    0 14px 28px rgba(0, 0, 0, 0.8),
+    0 0 22px rgba(216, 67, 57, 0.42);
+}
+
+.c24-game-btn-crimson:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #4d0e0a,
+    0 4px 10px rgba(0, 0, 0, 0.65);
+}
+
+.c24-game-btn-crimson:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Physical Manila Clue Envelope Card */
+.c24-manila-envelope {
+  position: relative;
+  border-radius: 3px 8px 6px 6px;
+  background:
+    radial-gradient(ellipse 85% 50% at 30% 15%, rgba(255, 236, 194, 0.28) 0%, transparent 65%),
+    linear-gradient(158deg, #cfa86f 0%, #b68d54 55%, #956f3d 100%);
+  border: 1.5px solid #e7c994;
+  color: #1d140a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 220, 0.55),
+    0 12px 28px rgba(0, 0, 0, 0.68);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, filter 200ms ease;
+}
+
+.c24-manila-envelope:hover:not(:disabled) {
+  transform: translateY(-5px) rotate(-0.5deg);
+  filter: brightness(1.04);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 220, 0.7),
+    0 20px 38px rgba(0, 0, 0, 0.8),
+    0 0 22px rgba(226, 184, 106, 0.24);
+}
+
+.c24-manila-envelope--opened {
+  background:
+    radial-gradient(ellipse 90% 50% at 50% 0%, rgba(255, 252, 242, 0.65) 0%, transparent 65%),
+    linear-gradient(165deg, #f3ead7 0%, #e4d5b8 100%);
+  border-color: #d8b164;
+}
+
+.c24-wax-seal {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #e04a3f 0%, #9e1f18 62%, #5c0f0b 100%);
+  border: 1.5px solid rgba(255, 185, 178, 0.45);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 210, 205, 0.35),
+    0 4px 10px rgba(0, 0, 0, 0.55);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fdebe8;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+/* Cream Index Card Pinned on Corkboard */
+.c24-cork-card {
+  position: relative;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0px,
+      transparent 23px,
+      rgba(148, 122, 86, 0.14) 24px
+    ),
+    linear-gradient(180deg, #f7f0e0 0%, #eadbc0 100%);
+  border: 1px solid #bda57c;
+  color: #1d150c;
+  box-shadow:
+    0 12px 26px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 253, 246, 0.85);
+}
+
+/* Diegetic Manila Folder Game Dock Tab */
+.c24-dock-tab {
+  position: relative;
+  border-radius: 7px 7px 0 0;
+  border: 1.5px solid #443220;
+  border-bottom: none;
+  background: linear-gradient(180deg, #241a11 0%, #17110b 100%);
+  color: #b7a58a;
+  transition: transform 150ms ease, background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.c24-dock-tab:hover {
+  color: #f4e6ca;
+  border-color: #7c5c34;
+  transform: translateY(-2px);
+}
+
+.c24-dock-tab--active {
+  background: linear-gradient(180deg, #d8b272 0%, #bc914f 100%);
+  border-color: #f4dca8;
+  color: #1a1107;
+  transform: translateY(-3px);
+  box-shadow:
+    0 -4px 18px rgba(216, 178, 114, 0.32),
+    inset 0 1px 0 rgba(255, 248, 228, 0.75);
+}
+
+.c24-dock-tab--accuse-active {
+  background: linear-gradient(180deg, #cf3f35 0%, #9c221b 100%);
+  border-color: #f59c95;
+  color: #fff7f2;
+  transform: translateY(-3px);
+  box-shadow: 0 -4px 18px rgba(207, 63, 53, 0.42);
+}
+
+/* Subtle Diagonal Noir Rain Streaks on Title Screen */
+@keyframes c24RainFall {
+  0% {
+    background-position: 0px 0px;
+  }
+  100% {
+    background-position: -120px 480px;
+  }
+}
+
+.c24-rain-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.18;
+  background-image: repeating-linear-gradient(
+    104deg,
+    transparent 0px,
+    transparent 38px,
+    rgba(218, 228, 242, 0.26) 38.5px,
+    transparent 40px
+  );
+  background-size: 240px 480px;
+  animation: c24RainFall 1.9s linear infinite;
+}
+
+/* =========================================================================
+   Always-On Equalizer, Atmospheric Props & Everywhere Micro-Animations
+   ========================================================================= */
+@keyframes c24EqBounce {
+  0%,
+  100% {
+    height: 3px;
+    opacity: 0.65;
+  }
+  50% {
+    height: 12px;
+    opacity: 1;
+  }
+}
+
+.c24-eq-bar {
+  height: 6px;
+  animation: c24EqBounce 0.85s ease-in-out infinite;
+}
+
+/* Swaying Overhead Tungsten Desk Lamp + Drifting Dust Inside Workspace */
+@keyframes c24LampSway {
+  0%,
+  100% {
+    transform: translateX(-3%) rotate(-1.5deg);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translateX(3%) rotate(1.5deg);
+    opacity: 1;
+  }
+}
+
+.c24-workspace-lamp {
+  position: fixed;
+  top: -15%;
+  left: 15%;
+  right: 15%;
+  height: 55vh;
+  pointer-events: none;
+  z-index: 1;
+  transform-origin: top center;
+  background: radial-gradient(
+    ellipse 62% 70% at 50% 0%,
+    rgba(255, 214, 134, 0.14) 0%,
+    rgba(218, 162, 74, 0.05) 48%,
+    transparent 76%
+  );
+  animation: c24LampSway 9s ease-in-out infinite;
+}
+
+.c24-workspace-flashlight {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 35;
+  background: radial-gradient(
+    320px circle at var(--wmx, 50%) var(--wmy, 40%),
+    rgba(255, 222, 148, 0.11) 0%,
+    rgba(210, 168, 90, 0.04) 40%,
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+}
+
+/* Swirling Cryogenic Mist in Lab 4 Crime Scene */
+@keyframes c24MistDrift {
+  0% {
+    transform: translate3d(-4%, 0, 0) scale(1);
+    opacity: 0.34;
+  }
+  50% {
+    transform: translate3d(4%, -4px, 0) scale(1.08);
+    opacity: 0.56;
+  }
+  100% {
+    transform: translate3d(-4%, 0, 0) scale(1);
+    opacity: 0.34;
+  }
+}
+
+.c24-cryo-mist {
+  position: absolute;
+  left: 24%;
+  right: 24%;
+  top: 22%;
+  height: 46%;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 60%,
+    rgba(255, 206, 128, 0.32) 0%,
+    rgba(196, 224, 240, 0.12) 45%,
+    transparent 72%
+  );
+  filter: blur(12px);
+  animation: c24MistDrift 7.5s ease-in-out infinite;
+}
+
+/* Character Idle Breathing & Active Speaker Pulse */
+@keyframes c24CharBreathe {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+.c24-char-idle {
+  animation: c24CharBreathe 4.2s ease-in-out infinite;
+}
+
+@keyframes c24SpeakerPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 12px 28px rgba(0, 0, 0, 0.75),
+      0 0 18px rgba(210, 168, 90, 0.28);
+  }
+  50% {
+    box-shadow:
+      0 14px 32px rgba(0, 0, 0, 0.82),
+      0 0 32px rgba(242, 204, 122, 0.52);
+  }
+}
+
+.c24-character-slot--speaking {
+  animation: c24SpeakerPulse 2.4s ease-in-out infinite;
+}
+
+/* Staggered 3D Card Deal onto Desk */
+@keyframes c24DealCardIn {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) translate3d(0, 26px, 0) rotateX(10deg) rotateZ(-1.2deg) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) translate3d(0, 0, 0) rotateX(0deg) rotateZ(0deg) scale(1);
+  }
+}
+
+.c24-deal-card {
+  animation: c24DealCardIn 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Shimmering Foil Glint Across Manila Envelopes on Hover */
+.c24-manila-envelope {
+  overflow: hidden;
+}
+
+.c24-manila-envelope::after {
+  content: '';
+  position: absolute;
+  top: -40%;
+  left: -65%;
+  width: 45%;
+  height: 180%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 250, 232, 0.34) 50%,
+    transparent 100%
+  );
+  transform: rotate(24deg);
+  transition: left 560ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.c24-manila-envelope:hover::after {
+  left: 130%;
+}
+
+/* Dramatic Rubber-Stamp Slam */
+@keyframes c24StampSlam {
+  0% {
+    opacity: 0;
+    transform: scale(1.75) rotate(-11deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.95) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.c24-stamp-slam {
+  animation: c24StampSlam 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Pushpin Drop Bounce */
+@keyframes c24PinDrop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -14px) scale(1.3);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, 1px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.c24-pin-drop {
+  animation: c24PinDrop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Flowing Red Yarn Pulse on Corkboard */
+@keyframes c24YarnFlow {
+  0% {
+    stroke-dashoffset: 24;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.c24-yarn-pulse {
+  stroke-dasharray: 8 4;
+  animation: c24YarnFlow 1.2s linear infinite;
+}
+
+/* RPG Blinking Dialogue Triangle */
+@keyframes c24Blink {
+  0%,
+  100% {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+  50% {
+    opacity: 0.35;
+    transform: translateY(2px);
+  }
+}
+
+.c24-blink-next {
+  display: inline-block;
+  animation: c24Blink 1s ease-in-out infinite;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .c24-workspace-flashlight {
+    display: none;
+  }
 }

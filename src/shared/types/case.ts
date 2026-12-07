@@ -93,6 +93,15 @@ export type PublicDiscoveredContradiction = {
   discoveredAt: string;
 };
 
+export type PublicRevealedHint = {
+  id: string;
+  order: number;
+  levelLabel: string;
+  title: string;
+  text: string;
+  revealedAt: string;
+};
+
 export type PublicCaseData = {
   metadata: CaseMetadata;
   incidentSummary: readonly string[];
@@ -102,4 +111,6 @@ export type PublicCaseData = {
   evidence: readonly PublicEvidenceItem[];
   timeline: readonly PublicTimelineEvent[];
   discoveredContradictions: readonly PublicDiscoveredContradiction[];
+  revealedHints: readonly PublicRevealedHint[];
+  hintPenaltyPoints: number;
 };

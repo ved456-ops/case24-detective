@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { PublicCaseData, PublicSuspect } from '../../shared/types/case';
+import { getSuspectPortraitByIndex } from '../utils/suspectPortraits.ts';
 
 type SuspectsViewMode = 'dossier' | 'compare';
 
@@ -23,10 +24,12 @@ export const SuspectsView = ({
 }: SuspectsViewProps) => {
   const [viewMode, setViewMode] = useState<SuspectsViewMode>('dossier');
 
+  const activeSuspectIndex = Math.max(
+    0,
+    caseData.suspects.findIndex((s) => s.id === selectedSuspectId)
+  );
   const activeSuspect =
-    caseData.suspects.find((s) => s.id === selectedSuspectId) ??
-    caseData.suspects[0] ??
-    null;
+    caseData.suspects[activeSuspectIndex] ?? caseData.suspects[0] ?? null;
 
   return (
     <div className="space-y-4 min-w-0">
@@ -79,36 +82,51 @@ export const SuspectsView = ({
         </div>
 
         <p className="text-xs sm:text-sm text-noir-muted leading-relaxed">
-          Review each occupant’s alibi and numbered statements. Select any
-          statement to challenge it against inspected forensic evidence on the
-          Investigation Board.
+          Read each person’s excuse and their 3 statements. If something sounds
+          like a lie, click <strong className="text-noir-ink">Challenge on Board</strong>{' '}
+          to test it against your clues.
         </p>
       </section>
 
       {viewMode === 'compare' ? (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-          {caseData.suspects.map((suspect) => {
+          {caseData.suspects.map((suspect, suspectIndex) => {
             const contradictedCount = countContradictedStatements(suspect);
+            const portraitSrc = getSuspectPortraitByIndex(suspectIndex);
             return (
               <article
                 key={suspect.id}
-                className="noir-dossier-card rounded-sm p-4 flex flex-col justify-between gap-3 min-w-0"
+                style={{ animationDelay: `${suspectIndex * 80}ms` }}
+                className="c24-deal-card noir-dossier-card rounded-sm p-4 flex flex-col justify-between gap-3 min-w-0"
               >
                 <div className="space-y-3 min-w-0">
-                  <div className="border-b border-noir-border pb-2.5 space-y-1">
-                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <h3 className="font-display text-lg font-semibold text-noir-ink">
-                        {suspect.name}
-                      </h3>
-                      {contradictedCount > 0 && (
-                        <span className="noir-stamp font-mono text-[10px] uppercase px-2 py-0.5 rounded-xs">
-                          {contradictedCount} Contradicted
-                        </span>
-                      )}
+                  <div className="border-b border-noir-border pb-3 flex items-start gap-3">
+                    <figure className="noir-polaroid w-16 shrink-0 m-0">
+                      <span
+                        aria-hidden="true"
+                        className="noir-red-pin absolute -top-2 left-1/2 -translate-x-1/2"
+                      />
+                      <img
+                        src={portraitSrc}
+                        alt={suspect.name}
+                        className="w-full aspect-square object-cover block"
+                      />
+                    </figure>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <h3 className="font-display text-lg font-semibold text-noir-ink leading-tight">
+                          {suspect.name}
+                        </h3>
+                        {contradictedCount > 0 && (
+                          <span className="noir-stamp font-mono text-[10px] uppercase px-2 py-0.5 rounded-xs">
+                            {contradictedCount} Contradicted
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-mono text-[11px] text-noir-gold-soft">
+                        {suspect.role}
+                      </p>
                     </div>
-                    <p className="font-mono text-[11px] text-noir-gold-soft">
-                      {suspect.role}
-                    </p>
                   </div>
 
                   <div className="noir-parchment rounded-xs p-3 space-y-1">
@@ -178,9 +196,10 @@ export const SuspectsView = ({
             aria-label="Select suspect dossier"
             className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
           >
-            {caseData.suspects.map((suspect) => {
+            {caseData.suspects.map((suspect, suspectIndex) => {
               const isSelected = activeSuspect?.id === suspect.id;
               const contradictedCount = countContradictedStatements(suspect);
+              const portraitSrc = getSuspectPortraitByIndex(suspectIndex);
               return (
                 <button
                   key={suspect.id}
@@ -188,25 +207,33 @@ export const SuspectsView = ({
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => onSelectSuspect(suspect.id)}
-                  className={`min-h-[44px] text-left rounded-sm p-3.5 border cursor-pointer transition-colors min-w-0 ${
+                  className={`min-h-[44px] text-left rounded-sm p-3 border cursor-pointer transition-colors min-w-0 flex items-center gap-3 ${
                     isSelected
-                      ? 'bg-noir-elevated border-noir-gold text-noir-ink'
+                      ? 'bg-noir-elevated border-noir-gold text-noir-ink shadow-[0_6px_18px_rgba(0,0,0,0.45)]'
                       : 'bg-noir-surface border-noir-border text-noir-muted hover:text-noir-ink hover:border-noir-gold/40'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-display text-base font-semibold text-noir-ink truncate">
-                      {suspect.name}
-                    </span>
-                    {contradictedCount > 0 && (
-                      <span className="noir-stamp font-mono text-[10px] px-1.5 py-0.5 rounded-xs shrink-0">
-                        {contradictedCount}
+                  <img
+                    src={portraitSrc}
+                    alt=""
+                    aria-hidden="true"
+                    className="w-11 h-11 rounded-xs object-cover border border-[#e7dece]/65 shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-display text-base font-semibold text-noir-ink truncate">
+                        {suspect.name}
                       </span>
-                    )}
+                      {contradictedCount > 0 && (
+                        <span className="noir-stamp font-mono text-[10px] px-1.5 py-0.5 rounded-xs shrink-0">
+                          {contradictedCount}
+                        </span>
+                      )}
+                    </div>
+                    <p className="font-mono text-[11px] text-noir-muted mt-0.5 truncate">
+                      {suspect.role}
+                    </p>
                   </div>
-                  <p className="font-mono text-[11px] text-noir-muted mt-0.5 truncate">
-                    {suspect.role}
-                  </p>
                 </button>
               );
             })}
@@ -217,31 +244,48 @@ export const SuspectsView = ({
               aria-labelledby="suspect-dossier-heading"
               className="noir-dossier-card rounded-sm p-4 sm:p-6 space-y-5"
             >
-              <div className="border-b border-noir-border pb-4 space-y-2">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-noir-gold">
-                      PERSON OF INTEREST DOSSIER
-                    </p>
-                    <h3
-                      id="suspect-dossier-heading"
-                      className="font-display text-2xl font-bold text-noir-ink mt-0.5"
-                    >
-                      {activeSuspect.name}
-                    </h3>
-                    <p className="font-mono text-xs text-noir-gold-soft mt-0.5">
-                      {activeSuspect.role}
-                    </p>
+              <div className="border-b border-noir-border pb-4 space-y-3">
+                <div className="flex flex-col sm:flex-row items-start gap-4">
+                  <figure className="noir-polaroid w-24 sm:w-28 shrink-0 m-0 -rotate-1">
+                    <span
+                      aria-hidden="true"
+                      className="noir-brass-pin absolute -top-2 left-1/2 -translate-x-1/2"
+                    />
+                    <img
+                      src={getSuspectPortraitByIndex(activeSuspectIndex)}
+                      alt={`Portrait of ${activeSuspect.name}`}
+                      className="w-full aspect-square object-cover block"
+                    />
+                    <figcaption className="font-mono text-[8px] uppercase tracking-wider text-center text-[#3a2e1f] mt-1.5 truncate">
+                      EXHIBIT · POI-0{activeSuspectIndex + 1}
+                    </figcaption>
+                  </figure>
+                  <div className="flex-1 min-w-0 flex flex-wrap items-start justify-between gap-2 w-full">
+                    <div>
+                      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-noir-gold">
+                        PERSON OF INTEREST DOSSIER
+                      </p>
+                      <h3
+                        id="suspect-dossier-heading"
+                        className="font-display text-2xl font-bold text-noir-ink mt-0.5"
+                      >
+                        {activeSuspect.name}
+                      </h3>
+                      <p className="font-mono text-xs text-noir-gold-soft mt-0.5">
+                        {activeSuspect.role}
+                      </p>
+                    </div>
+                    {countContradictedStatements(activeSuspect) > 0 && (
+                      <span className="noir-stamp font-mono text-[10px] uppercase px-2.5 py-1 rounded-xs">
+                        {countContradictedStatements(activeSuspect)}{' '}
+                        Contradiction
+                        {countContradictedStatements(activeSuspect) === 1
+                          ? ''
+                          : 's'}{' '}
+                        Verified
+                      </span>
+                    )}
                   </div>
-                  {countContradictedStatements(activeSuspect) > 0 && (
-                    <span className="noir-stamp font-mono text-[10px] uppercase px-2.5 py-1 rounded-xs">
-                      {countContradictedStatements(activeSuspect)} Contradiction
-                      {countContradictedStatements(activeSuspect) === 1
-                        ? ''
-                        : 's'}{' '}
-                      Verified
-                    </span>
-                  )}
                 </div>
 
                 <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs">
@@ -284,7 +328,8 @@ export const SuspectsView = ({
                     return (
                       <article
                         key={stmt.id}
-                        className={`rounded-sm border p-4 space-y-3 ${
+                        style={{ animationDelay: `${index * 70}ms` }}
+                        className={`c24-deal-card rounded-sm border p-4 space-y-3 ${
                           stmt.contradicted
                             ? 'border-noir-crimson/55 bg-[#191217]'
                             : isSelectedForBoard
@@ -302,7 +347,7 @@ export const SuspectsView = ({
                             </span>
                           </div>
                           {stmt.contradicted && (
-                            <span className="noir-stamp font-mono text-[10px] uppercase px-2 py-0.5 rounded-xs">
+                            <span className="c24-stamp-slam noir-stamp font-mono text-[10px] uppercase px-2 py-0.5 rounded-xs">
                               CONTRADICTION CONFIRMED
                             </span>
                           )}
@@ -337,15 +382,15 @@ export const SuspectsView = ({
                           <button
                             type="button"
                             onClick={() => onChallengeStatement(stmt.id)}
-                            className={`min-h-[44px] px-4 py-2 rounded-xs font-mono text-xs uppercase tracking-wider cursor-pointer transition-colors ${
+                            className={
                               isSelectedForBoard
-                                ? 'bg-noir-gold text-[#0d0f14] font-semibold'
-                                : 'border border-noir-gold/45 bg-noir-surface text-noir-gold-soft hover:bg-noir-gold hover:text-[#0d0f14]'
-                            }`}
+                                ? 'c24-game-btn-gold min-h-[44px] px-4 py-2 text-xs'
+                                : 'c24-game-btn-crimson min-h-[44px] px-4 py-2 text-xs'
+                            }
                           >
                             {isSelectedForBoard
-                              ? 'Open on Board →'
-                              : 'Challenge on Board →'}
+                              ? '📌 Open on Board →'
+                              : '⚡ Challenge on Board →'}
                           </button>
                         </div>
                       </article>

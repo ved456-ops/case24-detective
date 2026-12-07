@@ -1,12 +1,23 @@
-import type { PublicCaseData, PublicEvidenceItem } from '../../shared/types/case';
+import type {
+  PublicCaseData,
+  PublicEvidenceItem,
+  PublicRevealedHint,
+} from '../../shared/types/case';
 import type { ApiErrorResponse } from '../../shared/types/health';
 import type {
   ContradictionEvaluationResponse,
   CurrentCaseResponse,
+  FinalVerdictResult,
   InspectEvidenceRequest,
   InspectEvidenceResponse,
+  LeaderboardEntry,
+  LeaderboardResponse,
   PlayerProgress,
   ProgressResponse,
+  RequestHintRequest,
+  RequestHintResponse,
+  SubmitAccusationRequest,
+  SubmitAccusationResponse,
   SubmitContradictionRequest,
 } from '../../shared/types/session';
 
@@ -31,6 +42,19 @@ export type CaseApiClient = {
     evidenceId: string,
     options?: CaseApiRequestOptions
   ): Promise<ContradictionEvaluationResponse>;
+  submitAccusation(
+    suspectId: string,
+    evidenceIds: readonly [string, string],
+    options?: CaseApiRequestOptions
+  ): Promise<SubmitAccusationResponse>;
+  requestHint(
+    level?: number,
+    options?: CaseApiRequestOptions
+  ): Promise<RequestHintResponse>;
+  getLeaderboard(
+    params?: { offset?: number | undefined; limit?: number | undefined },
+    options?: CaseApiRequestOptions
+  ): Promise<LeaderboardResponse>;
 };
 
 export class CaseApiError extends Error {
@@ -90,6 +114,20 @@ const isValidPublicEvidence = (value: unknown): value is PublicEvidenceItem => {
   );
 };
 
+const isValidRevealedHint = (value: unknown): value is PublicRevealedHint => {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.id === 'string' &&
+    typeof value.order === 'number' &&
+    typeof value.levelLabel === 'string' &&
+    typeof value.title === 'string' &&
+    typeof value.text === 'string' &&
+    typeof value.revealedAt === 'string'
+  );
+};
+
 const isValidPublicCaseData = (value: unknown): value is PublicCaseData => {
   if (!isRecord(value)) {
     return false;
@@ -103,7 +141,59 @@ const isValidPublicCaseData = (value: unknown): value is PublicCaseData => {
     Array.isArray(value.evidence) &&
     value.evidence.every(isValidPublicEvidence) &&
     Array.isArray(value.timeline) &&
-    Array.isArray(value.discoveredContradictions)
+    Array.isArray(value.discoveredContradictions) &&
+    Array.isArray(value.revealedHints) &&
+    value.revealedHints.every(isValidRevealedHint) &&
+    typeof value.hintPenaltyPoints === 'number'
+  );
+};
+
+const isValidLeaderboardEntry = (value: unknown): value is LeaderboardEntry => {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.rank === 'number' &&
+    typeof value.displayName === 'string' &&
+    typeof value.totalScore === 'number' &&
+    (value.grade === 'S' ||
+      value.grade === 'A' ||
+      value.grade === 'B' ||
+      value.grade === 'C') &&
+    (value.verdict === 'SOLVED' || value.verdict === 'UNSOLVED') &&
+    typeof value.completedAt === 'string' &&
+    typeof value.isCurrentUser === 'boolean'
+  );
+};
+
+const isValidFinalVerdict = (value: unknown): value is FinalVerdictResult => {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.caseId === 'string' &&
+    typeof value.submittedAt === 'string' &&
+    typeof value.accusedSuspectName === 'string' &&
+    typeof value.isCorrect === 'boolean' &&
+    Array.isArray(value.selectedEvidenceCodes) &&
+    value.selectedEvidenceCodes.length === 2 &&
+    isRecord(value.submission) &&
+    typeof value.submission.suspectId === 'string' &&
+    Array.isArray(value.submission.evidenceIds) &&
+    value.submission.evidenceIds.length === 2 &&
+    isRecord(value.score) &&
+    typeof value.score.totalScore === 'number' &&
+    typeof value.score.grade === 'string' &&
+    typeof value.score.verdict === 'string' &&
+    isRecord(value.score.components) &&
+    isRecord(value.reveal) &&
+    typeof value.reveal.actualSuspectId === 'string' &&
+    typeof value.reveal.culpritName === 'string' &&
+    typeof value.reveal.primaryMotive === 'string' &&
+    Array.isArray(value.reveal.crimeReconstruction) &&
+    Array.isArray(value.reveal.completeTimeline) &&
+    Array.isArray(value.reveal.contradictionExposures) &&
+    Array.isArray(value.reveal.innocenceClearances)
   );
 };
 
@@ -211,7 +301,10 @@ export const createCaseApiClient = (
           isRecord(data) &&
           typeof data.isAuthenticated === 'boolean' &&
           isValidPublicCaseData(data.caseData) &&
-          (data.progress === null || isValidProgress(data.progress)),
+          (data.progress === null || isValidProgress(data.progress)) &&
+          (data.finalVerdict === null ||
+            data.finalVerdict === undefined ||
+            isValidFinalVerdict(data.finalVerdict)),
         'Case server returned an invalid case dossier payload.'
       );
     },
@@ -281,6 +374,93 @@ export const createCaseApiClient = (
           typeof data.feedback === 'string' &&
           isValidProgress(data.progress),
         'Case server returned an invalid contradiction evaluation payload.'
+      );
+    },
+
+    submitAccusation(suspectId, evidenceIds, options) {
+      const body: SubmitAccusationRequest = {
+        suspectId,
+        evidenceIds: [evidenceIds[0], evidenceIds[1]],
+      };
+      const init: RequestInit = {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      };
+      if (options?.signal) {
+        init.signal = options.signal;
+      }
+      return requestJson<SubmitAccusationResponse>(
+        '/api/case/accuse',
+        init,
+        (data): data is SubmitAccusationResponse =>
+          isRecord(data) &&
+          typeof data.caseId === 'string' &&
+          isValidFinalVerdict(data.verdict) &&
+          isValidProgress(data.progress),
+        'Case server returned an invalid final accusation payload.'
+      );
+    },
+
+    requestHint(level, options) {
+      const body: RequestHintRequest =
+        level !== undefined ? { level } : {};
+      const init: RequestInit = {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      };
+      if (options?.signal) {
+        init.signal = options.signal;
+      }
+      return requestJson<RequestHintResponse>(
+        '/api/case/hint',
+        init,
+        (data): data is RequestHintResponse =>
+          isRecord(data) &&
+          typeof data.caseId === 'string' &&
+          typeof data.alreadyUnlocked === 'boolean' &&
+          isValidRevealedHint(data.hint) &&
+          typeof data.currentLevel === 'number' &&
+          typeof data.maxHints === 'number' &&
+          (data.nextLevel === null || typeof data.nextLevel === 'number') &&
+          typeof data.allHintsUnlocked === 'boolean' &&
+          typeof data.hintPenaltyPoints === 'number' &&
+          isValidProgress(data.progress),
+        'Case server returned an invalid progressive hint payload.'
+      );
+    },
+
+    getLeaderboard(params, options) {
+      const search = new URLSearchParams();
+      if (params?.offset !== undefined) {
+        search.set('offset', String(params.offset));
+      }
+      if (params?.limit !== undefined) {
+        search.set('limit', String(params.limit));
+      }
+      const query = search.toString();
+      const path = query ? `/api/case/leaderboard?${query}` : '/api/case/leaderboard';
+      const init: RequestInit = { method: 'GET' };
+      if (options?.signal) {
+        init.signal = options.signal;
+      }
+      return requestJson<LeaderboardResponse>(
+        path,
+        init,
+        (data): data is LeaderboardResponse =>
+          isRecord(data) &&
+          typeof data.isAuthenticated === 'boolean' &&
+          typeof data.caseId === 'string' &&
+          typeof data.totalPlayers === 'number' &&
+          typeof data.offset === 'number' &&
+          typeof data.limit === 'number' &&
+          typeof data.hasMore === 'boolean' &&
+          Array.isArray(data.entries) &&
+          data.entries.every(isValidLeaderboardEntry) &&
+          (data.currentPlayer === null ||
+            isValidLeaderboardEntry(data.currentPlayer)),
+        'Case server returned an invalid leaderboard payload.'
       );
     },
   };

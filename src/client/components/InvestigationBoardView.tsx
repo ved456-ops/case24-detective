@@ -4,10 +4,13 @@ import type {
   PublicSuspectStatement,
 } from '../../shared/types/case';
 import type { PlayerProgress } from '../../shared/types/session';
+import { noirSoundtrack } from '../audio/noirSoundtrack.ts';
 import {
   findExistingDiscoveredPair,
   type ContradictionFeedback,
+  type HintErrorState,
 } from '../state/investigationState.ts';
+import { HintPanel } from './HintPanel.tsx';
 
 type InvestigationBoardViewProps = {
   caseData: PublicCaseData;
@@ -17,10 +20,17 @@ type InvestigationBoardViewProps = {
   selectedEvidenceId: string | null;
   submittingContradiction: boolean;
   contradictionFeedback: ContradictionFeedback | null;
+  requestingHint?: boolean | undefined;
+  hintError?: HintErrorState | null | undefined;
+  lastUnlockedHintId?: string | null | undefined;
   onSelectStatement: (statementId: string | null) => void;
   onSelectEvidence: (evidenceId: string | null) => void;
   onSubmitContradiction: () => Promise<void>;
+  onRequestHint?: (() => Promise<void>) | undefined;
+  onClearHintError?: (() => void) | undefined;
   onOpenEvidenceInLocker: (evidenceId: string) => void;
+  onProceedToAccusation?: (() => void) | undefined;
+  hasFinalVerdict?: boolean | undefined;
   onClearFeedback: () => void;
 };
 
@@ -37,10 +47,17 @@ export const InvestigationBoardView = ({
   selectedEvidenceId,
   submittingContradiction,
   contradictionFeedback,
+  requestingHint = false,
+  hintError = null,
+  lastUnlockedHintId = null,
   onSelectStatement,
   onSelectEvidence,
   onSubmitContradiction,
+  onRequestHint,
+  onClearHintError,
   onOpenEvidenceInLocker,
+  onProceedToAccusation,
+  hasFinalVerdict = false,
   onClearFeedback,
 }: InvestigationBoardViewProps) => {
   const isLocked = progress?.isLocked ?? false;
@@ -95,16 +112,23 @@ export const InvestigationBoardView = ({
         className="noir-board-surface rounded-sm p-4 sm:p-6 space-y-5"
       >
         <div className="flex flex-wrap items-start justify-between gap-2 border-b border-noir-border pb-3.5">
-          <div>
+          <div className="space-y-1">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-noir-gold">
-              Step 4 · Red-String Contradiction Engine
+              Match a Lie to a Clue
             </p>
             <h2
               id="board-heading"
-              className="font-display text-xl sm:text-2xl font-bold text-noir-ink mt-0.5"
+              className="font-display text-xl sm:text-2xl font-bold text-noir-ink"
             >
               Investigation Board
             </h2>
+            <p className="text-xs text-noir-muted leading-relaxed">
+              Pick <strong className="text-noir-ink">1 suspect quote</strong> on
+              the left and{' '}
+              <strong className="text-noir-ink">1 inspected clue</strong> on the
+              right that proves it’s false, then click{' '}
+              <strong className="text-[#f3a1a1]">Link Contradiction</strong>.
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
             <span className="noir-stamp px-2.5 py-1 rounded-xs uppercase">
@@ -145,16 +169,20 @@ export const InvestigationBoardView = ({
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3 items-stretch">
-          <div className="rounded-xs bg-noir-surface border border-noir-border p-3.5 space-y-2 min-w-0">
+          <div className="c24-cork-card p-3.5 pt-4 space-y-2 min-w-0 -rotate-[0.4deg]">
+            <span
+              aria-hidden="true"
+              className="noir-red-pin c24-pin-drop absolute -top-2 left-1/2 -translate-x-1/2"
+            />
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-noir-gold">
-                Side 1 · Suspect Statement
+              <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#8f231e]">
+                📌 Pin 1 · Suspect Quote
               </span>
               {selectedStatementEntry && (
                 <button
                   type="button"
                   onClick={() => onSelectStatement(null)}
-                  className="min-h-[44px] min-w-[44px] px-2.5 font-mono text-[10px] uppercase text-noir-muted hover:text-noir-ink cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] px-2.5 font-mono text-[10px] uppercase text-[#5c4830] hover:text-[#1a1209] cursor-pointer font-bold"
                 >
                   Clear
                 </button>
@@ -163,20 +191,21 @@ export const InvestigationBoardView = ({
             {selectedStatementEntry ? (
               <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="noir-gold-badge font-mono text-[10px] px-1.5 py-0.5 rounded-xs">
+                  <span className="px-1.5 py-0.5 rounded-xs bg-[#1e150b] text-[#f5dca2] font-mono text-[10px] font-bold">
                     {selectedStatementEntry.statement.id}
                   </span>
-                  <span className="font-mono text-xs text-noir-ink truncate">
+                  <span className="font-display text-sm font-bold text-[#1a1209] truncate">
                     {selectedStatementEntry.suspectName}
                   </span>
                 </div>
-                <p className="text-xs text-noir-ink/90 leading-relaxed break-words">
+                <p className="text-xs text-[#261b0e] leading-relaxed break-words font-medium">
                   &ldquo;{selectedStatementEntry.statement.text}&rdquo;
                 </p>
               </div>
             ) : (
-              <p className="text-xs text-noir-muted leading-relaxed">
-                Choose a suspect testimony statement below to pin to the board.
+              <p className="text-xs text-[#5c4830] leading-relaxed">
+                Pick a suspect quote below to pin it onto the left side of the
+                corkboard.
               </p>
             )}
           </div>
@@ -193,9 +222,14 @@ export const InvestigationBoardView = ({
             >
               <path
                 d="M2 8 Q 32 14 62 8"
-                stroke="#c93b3b"
-                strokeWidth="2.5"
+                stroke="#e03a2f"
+                strokeWidth="3"
                 strokeLinecap="round"
+                className={
+                  selectedStatementEntry && selectedEvidence
+                    ? 'c24-yarn-pulse'
+                    : ''
+                }
                 strokeDasharray={
                   selectedStatementEntry && selectedEvidence ? undefined : '4 4'
                 }
@@ -208,9 +242,14 @@ export const InvestigationBoardView = ({
             >
               <path
                 d="M8 2 Q 13 28 8 54"
-                stroke="#c93b3b"
-                strokeWidth="2.5"
+                stroke="#e03a2f"
+                strokeWidth="3"
                 strokeLinecap="round"
+                className={
+                  selectedStatementEntry && selectedEvidence
+                    ? 'c24-yarn-pulse'
+                    : ''
+                }
                 strokeDasharray={
                   selectedStatementEntry && selectedEvidence ? undefined : '4 4'
                 }
@@ -219,16 +258,20 @@ export const InvestigationBoardView = ({
             <span className="noir-red-pin" />
           </div>
 
-          <div className="rounded-xs bg-noir-surface border border-noir-border p-3.5 space-y-2 min-w-0">
+          <div className="c24-cork-card p-3.5 pt-4 space-y-2 min-w-0 rotate-[0.4deg]">
+            <span
+              aria-hidden="true"
+              className="noir-brass-pin absolute -top-2 left-1/2 -translate-x-1/2"
+            />
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-noir-gold">
-                Side 2 · Forensic Evidence
+              <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#6e4e1c]">
+                🗂️ Pin 2 · Proof Clue
               </span>
               {selectedEvidence && (
                 <button
                   type="button"
                   onClick={() => onSelectEvidence(null)}
-                  className="min-h-[44px] min-w-[44px] px-2.5 font-mono text-[10px] uppercase text-noir-muted hover:text-noir-ink cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] px-2.5 font-mono text-[10px] uppercase text-[#5c4830] hover:text-[#1a1209] cursor-pointer font-bold"
                 >
                   Clear
                 </button>
@@ -237,27 +280,25 @@ export const InvestigationBoardView = ({
             {selectedEvidence ? (
               <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="noir-gold-badge font-mono text-[10px] px-1.5 py-0.5 rounded-xs">
+                  <span className="px-1.5 py-0.5 rounded-xs bg-[#1e150b] text-[#f5dca2] font-mono text-[10px] font-bold">
                     {selectedEvidence.code}
                   </span>
-                  <span className="font-mono text-[10px] uppercase text-noir-muted">
-                    {selectedEvidence.inspected ? 'Inspected' : 'Uninspected'}
+                  <span className="font-mono text-[10px] font-bold uppercase text-[#5c4830]">
+                    {selectedEvidence.inspected ? '✓ Opened' : 'Sealed'}
                   </span>
                 </div>
-                <p className="text-xs font-medium text-noir-ink break-words">
+                <p className="text-xs font-bold text-[#1a1209] break-words">
                   {selectedEvidence.title}
                 </p>
                 {!selectedEvidence.inspected && (
-                  <p className="font-mono text-[11px] text-[#f3a1a1] leading-snug">
-                    Uninspected exhibit — inspect in Evidence Locker before
-                    challenging statements.
+                  <p className="font-mono text-[11px] text-[#9e1f18] leading-snug font-semibold">
+                    Still sealed — open this clue in Clues before testing!
                   </p>
                 )}
               </div>
             ) : (
-              <p className="text-xs text-noir-muted leading-relaxed">
-                Choose an inspected exhibit below to test against the selected
-                statement.
+              <p className="text-xs text-[#5c4830] leading-relaxed">
+                Pick an opened clue below to stretch the red yarn across!
               </p>
             )}
           </div>
@@ -268,14 +309,17 @@ export const InvestigationBoardView = ({
             <button
               type="button"
               disabled={!canSubmit}
-              onClick={() => void onSubmitContradiction()}
-              className="min-h-[44px] px-5 py-2.5 rounded-xs bg-noir-crimson text-noir-ink font-semibold text-xs uppercase tracking-wider cursor-pointer transition-colors hover:bg-[#dc4a4a] disabled:opacity-45 disabled:cursor-not-allowed"
+              onClick={() => {
+                noirSoundtrack.playSfx('stamp');
+                void onSubmitContradiction();
+              }}
+              className="c24-game-btn-crimson min-h-[46px] px-6 py-2.5 text-xs"
             >
               {submittingContradiction
-                ? 'Verifying with Server...'
+                ? 'Checking Lie...'
                 : duplicateDiscovered
-                  ? 'Already Verified on Board'
-                  : 'Link Contradiction'}
+                  ? 'Already Pinned ✓'
+                  : '⚡ Link Contradiction'}
             </button>
 
             {selectedEvidence && !selectedEvidence.inspected && (
@@ -538,7 +582,7 @@ export const InvestigationBoardView = ({
                 <article
                   key={link.id}
                   data-contradiction-id={link.id}
-                  className="rounded-sm border border-noir-crimson/55 bg-noir-surface p-4 space-y-3"
+                  className="c24-deal-card rounded-sm border border-noir-crimson/55 bg-[#17110c]/92 p-4 space-y-3 shadow-[0_10px_26px_rgba(0,0,0,0.55)]"
                 >
                   <div className="grid grid-cols-1 md:grid-cols-[1fr_72px_1fr] gap-2.5 items-center">
                     <div className="rounded-xs bg-noir-elevated border border-noir-border p-3 space-y-1 min-w-0">
@@ -625,99 +669,102 @@ export const InvestigationBoardView = ({
         )}
       </section>
 
-      <section
-        aria-labelledby="timeline-heading"
-        className="noir-dossier-card rounded-sm p-4 sm:p-6 space-y-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-noir-border pb-3">
+      <details className="noir-dossier-card rounded-sm group">
+        <summary
+          id="timeline-heading"
+          className="cursor-pointer list-none p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2 hover:bg-noir-elevated/30"
+        >
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-noir-gold">
-              Step 5 · Chronological Case Reconstruction
+              Case Timeline (Optional Reference)
             </p>
-            <h3
-              id="timeline-heading"
-              className="font-display text-lg sm:text-xl font-bold text-noir-ink mt-0.5"
-            >
-              Server-Unlocked Incident Timeline ({caseData.timeline.length}{' '}
-              Events)
+            <h3 className="font-display text-lg font-bold text-noir-ink mt-0.5">
+              Incident Timeline ({caseData.timeline.length} Events)
             </h3>
           </div>
-          <span className="font-mono text-[11px] text-noir-muted">
-            Unlocks as Exhibits E1–E6 Are Inspected
-          </span>
-        </div>
+          <div className="flex items-center gap-2 font-mono text-[11px] text-noir-muted">
+            <span className="group-open:hidden">Show Timeline ▾</span>
+            <span className="hidden group-open:inline">Hide Timeline ▴</span>
+          </div>
+        </summary>
 
-        <ol className="space-y-2.5 border-l border-noir-border pl-3.5 sm:pl-4">
-          {caseData.timeline.map((event) => (
-            <li
-              key={event.id}
-              className="relative rounded-xs bg-noir-elevated/80 border border-noir-border p-3 space-y-1"
-            >
-              <span
-                aria-hidden="true"
-                className={`absolute -left-[21px] sm:-left-[23px] top-4 w-2.5 h-2.5 rounded-full border ${
-                  event.sourceEvidenceCode
-                    ? 'bg-noir-gold border-noir-bg'
-                    : 'bg-noir-crimson border-noir-bg'
-                }`}
-              />
-              <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-noir-gold-soft font-semibold">
-                    {event.timestamp}
-                  </span>
-                  <span className="text-noir-ink">{event.actor}</span>
-                </div>
+        <div className="px-4 pb-4 sm:px-6 sm:pb-6 border-t border-noir-border pt-4">
+          <ol className="space-y-2.5 border-l border-noir-border pl-3.5 sm:pl-4">
+            {caseData.timeline.map((event) => (
+              <li
+                key={event.id}
+                className="relative rounded-xs bg-noir-elevated/80 border border-noir-border p-3 space-y-1"
+              >
                 <span
-                  className={
+                  aria-hidden="true"
+                  className={`absolute -left-[21px] sm:-left-[23px] top-4 w-2.5 h-2.5 rounded-full border ${
                     event.sourceEvidenceCode
-                      ? 'noir-gold-badge text-[10px] uppercase px-1.5 py-0.5 rounded-xs'
-                      : 'border border-noir-border text-noir-muted text-[10px] uppercase px-1.5 py-0.5 rounded-xs'
-                  }
-                >
-                  {event.sourceEvidenceCode
-                    ? `Source: ${event.sourceEvidenceCode}`
-                    : 'Baseline'}
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-noir-ink/90 leading-relaxed break-words">
-                {event.summary}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section
-        aria-labelledby="hints-heading"
-        className="noir-dossier-card rounded-sm p-4 sm:p-5 space-y-2.5"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-noir-border pb-2.5">
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-noir-gold">
-              Step 5 · Progressive Detective Hints
-            </p>
-            <h3
-              id="hints-heading"
-              className="font-display text-base sm:text-lg font-semibold text-noir-ink"
-            >
-              Field Guidance ({progress?.hintsUsedCount ?? 0} /{' '}
-              {caseData.metadata.maxHints} Used)
-            </h3>
-          </div>
-          <span className="border border-noir-border bg-noir-elevated font-mono text-[10px] uppercase px-2.5 py-1 rounded-xs text-noir-muted">
-            UNAVAILABLE · API DEPENDENCY
-          </span>
+                      ? 'bg-noir-gold border-noir-bg'
+                      : 'bg-noir-crimson border-noir-bg'
+                  }`}
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-noir-gold-soft font-semibold">
+                      {event.timestamp}
+                    </span>
+                    <span className="text-noir-ink">{event.actor}</span>
+                  </div>
+                  <span
+                    className={
+                      event.sourceEvidenceCode
+                        ? 'noir-gold-badge text-[10px] uppercase px-1.5 py-0.5 rounded-xs'
+                        : 'border border-noir-border text-noir-muted text-[10px] uppercase px-1.5 py-0.5 rounded-xs'
+                    }
+                  >
+                    {event.sourceEvidenceCode
+                      ? `Source: ${event.sourceEvidenceCode}`
+                      : 'Baseline'}
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-noir-ink/90 leading-relaxed break-words">
+                  {event.summary}
+                </p>
+              </li>
+            ))}
+          </ol>
         </div>
+      </details>
 
-        <p className="text-xs sm:text-sm text-noir-muted leading-relaxed">
-          Progressive hint text remains sealed server-side. While the Phase 3
-          Redis store tracks revealed hint IDs, a public HTTP hint delivery
-          endpoint (<code className="font-mono text-noir-ink">POST /api/case/hint</code>)
-          is not yet exposed by the authorized server API, so interactive hint
-          unlocking is currently unavailable rather than simulated client-side.
-        </p>
-      </section>
+      <HintPanel
+        caseData={caseData}
+        progress={progress}
+        isAuthenticated={isAuthenticated}
+        requestingHint={requestingHint}
+        hintError={hintError}
+        lastUnlockedHintId={lastUnlockedHintId}
+        onRequestHint={onRequestHint ?? (async () => {})}
+        onClearHintError={onClearHintError ?? (() => {})}
+      />
+
+      {onProceedToAccusation && (
+        <section className="noir-dossier-card rounded-sm p-4 sm:p-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-noir-gold/40">
+          <div className="space-y-0.5">
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-noir-gold">
+              {hasFinalVerdict ? 'Case Closed' : 'Ready to Close the Case?'}
+            </p>
+            <p className="text-xs sm:text-sm text-noir-ink/90">
+              {hasFinalVerdict
+                ? 'Review your locked Detective Score, Grade, and full Case Reveal.'
+                : 'Name the culprit and present two inspected supporting exhibits.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onProceedToAccusation}
+            className="min-h-[44px] px-5 py-2.5 rounded-xs bg-noir-gold text-[#0d0f14] font-semibold text-xs uppercase tracking-wider cursor-pointer hover:bg-noir-gold-soft shrink-0"
+          >
+            {hasFinalVerdict
+              ? 'View Case Report & Reveal →'
+              : 'Proceed to Final Accusation →'}
+          </button>
+        </section>
+      )}
     </div>
   );
 };

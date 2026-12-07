@@ -147,10 +147,47 @@ void describe('Phase 4 typed caseApi client integrated with Phase 3 Hono routes 
       (item) => item.id === 'ev-it-telemetry'
     );
     assert.equal(e5?.inspected, false);
+    assert.equal(reloaded.finalVerdict, null);
     assert.equal(
       JSON.stringify(reloaded).includes('Kestrel Acquisition'),
       false
     );
+
+    // 6. Submit final accusation with E4+E2 via caseApi -> returns Case Reveal & Score, blocks repeat, survives reload
+    const accuseRes = await reloadedApi.submitAccusation('suspect-sarah', [
+      'ev-forensics',
+      'ev-door-log',
+    ]);
+    assert.equal(accuseRes.verdict.isCorrect, true);
+    assert.equal(accuseRes.verdict.reveal.culpritName, 'Sarah Vance');
+    assert.equal(accuseRes.verdict.score.grade, 'S');
+    assert.equal(accuseRes.progress.isLocked, true);
+
+    await assert.rejects(
+      () =>
+        reloadedApi.submitAccusation('suspect-sarah', [
+          'ev-forensics',
+          'ev-door-log',
+        ]),
+      (error: unknown) => {
+        assert.ok(error instanceof CaseApiError);
+        assert.equal(error.status, 409);
+        assert.equal(error.code, 'CASE_LOCKED');
+        return true;
+      }
+    );
+
+    const { api: postAccuseReloadApi } = createWiredClient(
+      't2_detective_phase4',
+      sharedRedis
+    );
+    const afterReload = await postAccuseReloadApi.getCurrentCase();
+    assert.ok(afterReload.finalVerdict !== null);
+    assert.equal(
+      afterReload.finalVerdict.score.totalScore,
+      accuseRes.verdict.score.totalScore
+    );
+    assert.equal(afterReload.finalVerdict.reveal.completeTimeline.length, 18);
   });
 
   void it('handles 409 CASE_LOCKED, network failures, and malformed server responses cleanly', async () => {
@@ -190,6 +227,71 @@ void describe('Phase 4 typed caseApi client integrated with Phase 3 Hono routes 
     );
     await assert.rejects(
       () => invalidPayloadApi.getCurrentCase(),
+      (error: unknown) => {
+        assert.ok(error instanceof CaseApiError);
+        assert.equal(error.code, 'INVALID_SERVER_RESPONSE');
+        return true;
+      }
+    );
+
+    // Progressive hint client checks: sequential unlock, skip error, network & invalid payload errors
+    const { api: hintApi } = createWiredClient('t2_hint_client');
+    await assert.rejects(
+      () => hintApi.requestHint(2),
+      (error: unknown) => {
+        assert.ok(error instanceof CaseApiError);
+        assert.equal(error.status, 400);
+        assert.equal(error.code, 'HINT_SEQUENCE_ERROR');
+        return true;
+      }
+    );
+
+    const h1 = await hintApi.requestHint(1);
+    assert.equal(h1.hint.order, 1);
+    assert.equal(h1.currentLevel, 1);
+    assert.equal(h1.nextLevel, 2);
+    assert.equal(h1.progress.hintsUsedCount, 1);
+
+    const h1Repeat = await hintApi.requestHint(1);
+    assert.equal(h1Repeat.alreadyUnlocked, true);
+    assert.equal(h1Repeat.currentLevel, 1);
+
+    await assert.rejects(
+      () => networkFailApi.requestHint(1),
+      (error: unknown) => {
+        assert.ok(error instanceof CaseApiError);
+        assert.equal(error.isNetworkError, true);
+        assert.equal(error.code, 'NETWORK_ERROR');
+        return true;
+      }
+    );
+
+    await assert.rejects(
+      () => invalidPayloadApi.requestHint(1),
+      (error: unknown) => {
+        assert.ok(error instanceof CaseApiError);
+        assert.equal(error.code, 'INVALID_SERVER_RESPONSE');
+        return true;
+      }
+    );
+
+    // Leaderboard client checks: retrieval, pagination, network & invalid payload errors
+    const lbEmpty = await hintApi.getLeaderboard({ offset: 0, limit: 10 });
+    assert.equal(lbEmpty.totalPlayers, 0);
+    assert.deepEqual(lbEmpty.entries, []);
+
+    await assert.rejects(
+      () => networkFailApi.getLeaderboard(),
+      (error: unknown) => {
+        assert.ok(error instanceof CaseApiError);
+        assert.equal(error.isNetworkError, true);
+        assert.equal(error.code, 'NETWORK_ERROR');
+        return true;
+      }
+    );
+
+    await assert.rejects(
+      () => invalidPayloadApi.getLeaderboard(),
       (error: unknown) => {
         assert.ok(error instanceof CaseApiError);
         assert.equal(error.code, 'INVALID_SERVER_RESPONSE');

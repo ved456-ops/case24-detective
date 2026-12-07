@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { CASE_01_917 } from '../../server/cases/case-01-917.ts';
+import { buildFinalVerdictResult } from '../../server/engine/accusation.ts';
 import {
   createEmptyInvestigationState,
   getTimelineEventsUnlockedByEvidence,
@@ -47,6 +48,7 @@ void describe('Phase 4 client investigation state reducer & timeline/duplicate h
         isAuthenticated: true,
         caseData: sanitizeCaseForPlayer(CASE_01_917, serverEmpty),
         progress: toPlayerProgress(CASE_01_917, serverEmpty),
+        finalVerdict: null,
       },
     });
 
@@ -164,6 +166,7 @@ void describe('Phase 4 client investigation state reducer & timeline/duplicate h
         isAuthenticated: true,
         caseData: sanitizeCaseForPlayer(CASE_01_917, serverEmpty),
         progress: toPlayerProgress(CASE_01_917, serverEmpty),
+        finalVerdict: null,
       },
     });
 
@@ -181,5 +184,247 @@ void describe('Phase 4 client investigation state reducer & timeline/duplicate h
     if (state.contradictionFeedback?.kind === 'error') {
       assert.equal(state.contradictionFeedback.code, 'CASE_LOCKED');
     }
+  });
+
+  void it('manages accusation selection, stores server finalVerdict on ACCUSE_SUCCESS, and restores verdict on reload', () => {
+    const serverEmpty = createEmptyInvestigationState('case-01-917');
+    let state = investigationReducer(createInitialInvestigationState(), {
+      type: 'LOAD_SUCCESS',
+      payload: {
+        isAuthenticated: true,
+        caseData: sanitizeCaseForPlayer(CASE_01_917, serverEmpty),
+        progress: toPlayerProgress(CASE_01_917, serverEmpty),
+        finalVerdict: null,
+      },
+    });
+
+    state = investigationReducer(state, {
+      type: 'SELECT_ACCUSE_SUSPECT',
+      suspectId: 'suspect-sarah',
+    });
+    state = investigationReducer(state, {
+      type: 'TOGGLE_ACCUSE_EVIDENCE',
+      evidenceId: 'ev-forensics',
+    });
+    state = investigationReducer(state, {
+      type: 'TOGGLE_ACCUSE_EVIDENCE',
+      evidenceId: 'ev-door-log',
+    });
+    // Third exhibit is ignored while 2 are selected
+    state = investigationReducer(state, {
+      type: 'TOGGLE_ACCUSE_EVIDENCE',
+      evidenceId: 'ev-vault-sop',
+    });
+    assert.deepEqual(state.accuseEvidenceIds, ['ev-forensics', 'ev-door-log']);
+
+    const lockedMetrics = {
+      inspectedEvidenceIds: CASE_01_917.evidence.map((e) => e.id),
+      discoveredContradictionIds: ['c-alibi', 'c-method', 'c-forensic'],
+      revealedHintIds: [],
+      wrongLinkAttempts: 0,
+    };
+    const verdict = buildFinalVerdictResult(
+      CASE_01_917,
+      { suspectId: 'suspect-sarah', evidenceIds: ['ev-forensics', 'ev-door-log'] },
+      lockedMetrics,
+      '2026-12-05T10:15:00.000Z'
+    );
+    const lockedProgress = toPlayerProgress(CASE_01_917, {
+      ...serverEmpty,
+      ...lockedMetrics,
+      isLocked: true,
+    });
+
+    state = investigationReducer(state, {
+      type: 'ACCUSE_SUCCESS',
+      payload: {
+        caseId: 'case-01-917',
+        verdict,
+        progress: lockedProgress,
+      },
+    });
+    assert.equal(state.finalVerdict?.score.totalScore, 1000);
+    assert.equal(state.progress?.isLocked, true);
+    assert.equal(state.activeTab, 'accuse');
+
+    // Fresh reload with server finalVerdict opens directly on Case Report tab
+    const reloadedState = investigationReducer(
+      createInitialInvestigationState(),
+      {
+        type: 'LOAD_SUCCESS',
+        payload: {
+          isAuthenticated: true,
+          caseData: sanitizeCaseForPlayer(CASE_01_917, {
+            ...serverEmpty,
+            ...lockedMetrics,
+            isLocked: true,
+          }),
+          progress: lockedProgress,
+          finalVerdict: verdict,
+        },
+      }
+    );
+    assert.equal(reloadedState.activeTab, 'accuse');
+    assert.equal(reloadedState.finalVerdict?.score.grade, 'S');
+  });
+
+  void it('manages progressive hint unlocking, deduplicates revealed hints in order, and distinguishes 409 error codes', () => {
+    const emptyServer = createEmptyInvestigationState('case-01-917');
+    let state = investigationReducer(createInitialInvestigationState(), {
+      type: 'LOAD_SUCCESS',
+      payload: {
+        isAuthenticated: true,
+        caseData: sanitizeCaseForPlayer(CASE_01_917, emptyServer),
+        progress: toPlayerProgress(CASE_01_917, emptyServer),
+        finalVerdict: null,
+      },
+    });
+
+    state = investigationReducer(state, { type: 'HINT_REQUEST_START' });
+    assert.equal(state.requestingHint, true);
+
+    const after1Server = {
+      ...emptyServer,
+      revealedHintIds: ['hint-1'],
+      revealedHintTimestamps: { 'hint-1': '2026-12-05T11:00:00.000Z' },
+    };
+    const hint1 = {
+      id: 'hint-1',
+      order: 1,
+      levelLabel: 'Gentle Nudge',
+      title: CASE_01_917.solution.hints[0]?.title ?? '',
+      text: CASE_01_917.solution.hints[0]?.text ?? '',
+      revealedAt: '2026-12-05T11:00:00.000Z',
+    };
+    state = investigationReducer(state, {
+      type: 'HINT_REQUEST_SUCCESS',
+      payload: {
+        caseId: 'case-01-917',
+        alreadyUnlocked: false,
+        hint: hint1,
+        currentLevel: 1,
+        maxHints: 3,
+        nextLevel: 2,
+        allHintsUnlocked: false,
+        hintPenaltyPoints: 15,
+        progress: toPlayerProgress(CASE_01_917, after1Server),
+      },
+    });
+    assert.equal(state.requestingHint, false);
+    assert.equal(state.caseData?.revealedHints.length, 1);
+    assert.equal(state.lastUnlockedHintId, 'hint-1');
+
+    // Duplicate delivery keeps single entry
+    state = investigationReducer(state, {
+      type: 'HINT_REQUEST_SUCCESS',
+      payload: {
+        caseId: 'case-01-917',
+        alreadyUnlocked: true,
+        hint: hint1,
+        currentLevel: 1,
+        maxHints: 3,
+        nextLevel: 2,
+        allHintsUnlocked: false,
+        hintPenaltyPoints: 15,
+        progress: toPlayerProgress(CASE_01_917, after1Server),
+      },
+    });
+    assert.equal(state.caseData?.revealedHints.length, 1);
+
+    // 409 ALL_HINTS_UNLOCKED must NOT lock the investigation
+    state = investigationReducer(state, {
+      type: 'HINT_REQUEST_ERROR',
+      error: {
+        status: 409,
+        code: 'ALL_HINTS_UNLOCKED',
+        message: 'All 3 progressive hints have already been unlocked.',
+      },
+    });
+    assert.equal(state.progress?.isLocked, false);
+    assert.equal(state.hintError?.code, 'ALL_HINTS_UNLOCKED');
+
+    // 409 CASE_LOCKED DOES mark the investigation locked
+    state = investigationReducer(state, {
+      type: 'HINT_REQUEST_ERROR',
+      error: {
+        status: 409,
+        code: 'CASE_LOCKED',
+        message: 'Locked.',
+      },
+    });
+    assert.equal(state.progress?.isLocked, true);
+  });
+
+  void it('tracks leaderboard loading/ready/error states and syncs verified rank onto finalVerdict', () => {
+    const emptyServer = createEmptyInvestigationState('case-01-917');
+    const verdict = buildFinalVerdictResult(
+      CASE_01_917,
+      { suspectId: 'suspect-sarah', evidenceIds: ['ev-forensics', 'ev-door-log'] },
+      {
+        inspectedEvidenceIds: CASE_01_917.evidence.map((e) => e.id),
+        discoveredContradictionIds: ['c-alibi', 'c-method', 'c-forensic'],
+        revealedHintIds: [],
+        wrongLinkAttempts: 0,
+      },
+      '2026-12-05T10:15:00.000Z'
+    );
+
+    let state = investigationReducer(createInitialInvestigationState(), {
+      type: 'LOAD_SUCCESS',
+      payload: {
+        isAuthenticated: true,
+        caseData: sanitizeCaseForPlayer(CASE_01_917, emptyServer),
+        progress: toPlayerProgress(CASE_01_917, emptyServer),
+        finalVerdict: verdict,
+      },
+    });
+
+    state = investigationReducer(state, {
+      type: 'LEADERBOARD_LOAD_START',
+      offset: 0,
+    });
+    assert.equal(state.leaderboardStatus, 'loading');
+
+    state = investigationReducer(state, {
+      type: 'LEADERBOARD_LOAD_SUCCESS',
+      payload: {
+        isAuthenticated: true,
+        caseId: 'case-01-917',
+        totalPlayers: 4,
+        offset: 0,
+        limit: 20,
+        hasMore: false,
+        entries: [
+          {
+            rank: 1,
+            displayName: 'u/SleuthOne',
+            totalScore: 1000,
+            grade: 'S',
+            verdict: 'SOLVED',
+            completedAt: '2026-12-05T10:15:00.000Z',
+            isCurrentUser: true,
+          },
+        ],
+        currentPlayer: {
+          rank: 1,
+          displayName: 'u/SleuthOne',
+          totalScore: 1000,
+          grade: 'S',
+          verdict: 'SOLVED',
+          completedAt: '2026-12-05T10:15:00.000Z',
+          isCurrentUser: true,
+        },
+      },
+    });
+    assert.equal(state.leaderboardStatus, 'ready');
+    assert.equal(state.finalVerdict?.rank, 1);
+    assert.equal(state.finalVerdict?.totalRankedPlayers, 4);
+
+    state = investigationReducer(state, {
+      type: 'LEADERBOARD_LOAD_ERROR',
+      message: 'Leaderboard unavailable.',
+    });
+    assert.equal(state.leaderboardStatus, 'error');
+    assert.equal(state.leaderboardError, 'Leaderboard unavailable.');
   });
 });

@@ -20,6 +20,7 @@ const defaultHealthDeps: HealthDeps = {
 
 const defaultCaseDeps: CaseRoutesDeps = {
   getContext: () => context,
+  getCurrentUsername: () => reddit.getCurrentUsername(),
   store: createInvestigationStore(devvitRedisClient),
 };
 

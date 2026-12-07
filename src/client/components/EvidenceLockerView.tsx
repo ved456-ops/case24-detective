@@ -4,10 +4,20 @@ import type {
   PublicEvidenceItem,
 } from '../../shared/types/case';
 import type { PlayerProgress } from '../../shared/types/session';
+import { noirSoundtrack } from '../audio/noirSoundtrack.ts';
 import type {
   InspectErrorState,
   InspectNotice,
 } from '../state/investigationState.ts';
+
+const CLUE_ICONS: Record<string, string> = {
+  E1: '📹',
+  E2: '🚪',
+  E3: '🔐',
+  E4: '🔦',
+  E5: '💻',
+  E6: '☎️',
+};
 
 type EvidenceFilter = 'all' | 'uninspected' | 'inspected';
 
@@ -61,11 +71,12 @@ export const EvidenceLockerView = ({
   });
 
   const handleCardClick = (item: PublicEvidenceItem) => {
+    noirSoundtrack.playSfx(item.inspected ? 'paper' : 'reveal');
     if (item.inspected) {
       onSelectEvidence(item.id);
       return;
     }
-    if (!isAuthenticated) {
+    if (!isAuthenticated || isLocked) {
       onSelectEvidence(item.id);
       return;
     }
@@ -130,7 +141,7 @@ export const EvidenceLockerView = ({
             </div>
 
             {selectedEvidence.inspected ? (
-              <span className="noir-gold-badge font-mono text-[10px] uppercase px-2.5 py-1 rounded-xs shrink-0">
+              <span className="c24-stamp-slam noir-gold-badge font-mono text-[10px] uppercase px-2.5 py-1 rounded-xs shrink-0">
                 UNSEALED · INSPECTED
               </span>
             ) : (
@@ -287,8 +298,11 @@ export const EvidenceLockerView = ({
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-2 border-t border-noir-border">
                 <button
                   type="button"
-                  onClick={() => onUseOnBoard(selectedEvidence.id)}
-                  className="min-h-[44px] px-4 py-2.5 rounded-xs bg-noir-gold text-[#0d0f14] font-semibold text-xs uppercase tracking-wider cursor-pointer hover:bg-noir-gold-soft transition-colors"
+                  onClick={() => {
+                    noirSoundtrack.playSfx('paper');
+                    onUseOnBoard(selectedEvidence.id);
+                  }}
+                  className="c24-game-btn-gold min-h-[44px] px-4 py-2.5 text-xs"
                 >
                   Use {selectedEvidence.code} on Investigation Board
                 </button>
@@ -371,8 +385,8 @@ export const EvidenceLockerView = ({
 
         <p className="text-xs sm:text-sm text-noir-muted leading-relaxed">
           {isAuthenticated
-            ? 'Select any exhibit to request its server-verified forensic findings and unlock linked timeline entries.'
-            : 'Guest Preview displays catalog summaries only. Sign in to Reddit to unseal forensic reports and persist findings.'}
+            ? 'Click any clue folder below to open it and read the key facts inside.'
+            : 'Guest Preview shows short summaries only. Sign in to Reddit to open full clues and save your game.'}
         </p>
 
         <div
@@ -438,63 +452,69 @@ export const EvidenceLockerView = ({
           </button>
         </section>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          {filteredEvidence.map((item) => {
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+          {filteredEvidence.map((item, idx) => {
             const isLoadingItem = inspectingEvidenceId === item.id;
+            const icon = CLUE_ICONS[item.code] ?? '🗂️';
             return (
               <button
                 key={item.id}
                 type="button"
                 disabled={isLoadingItem}
                 onClick={() => handleCardClick(item)}
-                className={`text-left rounded-sm p-4 border transition-colors cursor-pointer flex flex-col justify-between gap-3 min-h-[140px] min-w-0 ${
-                  item.inspected
-                    ? 'bg-noir-surface border-noir-gold/45 hover:border-noir-gold'
-                    : 'bg-noir-surface/90 border-noir-border hover:border-noir-gold/40'
-                } disabled:opacity-60`}
+                style={{ animationDelay: `${idx * 65}ms` }}
+                className={`c24-deal-card c24-manila-envelope ${
+                  item.inspected ? 'c24-manila-envelope--opened' : ''
+                } text-left p-4 cursor-pointer flex flex-col justify-between gap-3 min-h-[150px] min-w-0 disabled:opacity-60`}
               >
                 <div className="space-y-2 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="noir-gold-badge font-mono text-xs font-semibold px-2 py-0.5 rounded-xs shrink-0">
+                      <span
+                        aria-hidden="true"
+                        className="w-8 h-8 rounded-xs bg-[#1e150b] text-[#f5dca2] flex items-center justify-center text-base shrink-0 shadow-xs"
+                      >
+                        {icon}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-xs bg-[#1e150b] text-[#f5dca2] font-mono text-xs font-extrabold shrink-0">
                         {item.code}
                       </span>
-                      <span className="font-mono text-[10px] uppercase text-noir-muted truncate">
+                      <span className="font-mono text-[10px] font-bold uppercase text-[#4d3921] truncate">
                         {item.category}
                       </span>
                     </div>
                     {item.inspected ? (
-                      <span className="font-mono text-[10px] uppercase text-noir-gold-soft shrink-0">
-                        Inspected
+                      <span className="px-2 py-0.5 rounded-xs border border-[#2c5e2e] bg-[#2c5e2e]/15 font-mono text-[10px] font-extrabold uppercase text-[#1e4620] shrink-0">
+                        ✓ Opened
                       </span>
                     ) : (
-                      <span className="font-mono text-[10px] uppercase text-noir-muted shrink-0">
-                        {isAuthenticated ? 'Uninspected' : 'Sealed Preview'}
+                      <span aria-hidden="true" className="c24-wax-seal">
+                        SEAL
                       </span>
                     )}
                   </div>
 
-                  <h3 className="font-display text-base sm:text-lg font-semibold text-noir-ink leading-snug break-words">
+                  <h3 className="font-display text-base sm:text-lg font-bold text-[#191108] leading-snug break-words">
                     {item.title}
                   </h3>
 
-                  <p className="text-xs sm:text-sm text-noir-muted leading-relaxed break-words">
+                  <p className="text-xs sm:text-sm text-[#3d2e1c] leading-relaxed break-words">
                     {item.teaser}
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-noir-border/80 pt-2.5 font-mono text-[11px]">
-                  <span className="text-noir-muted truncate">
-                    {item.location}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#7a5d38]/35 pt-2.5 font-mono text-[11px]">
+                  <span className="text-[#59442a] truncate">
+                    📍 {item.location}
                   </span>
-                  <span className="text-noir-gold-soft shrink-0">
+                  <span className="px-2.5 py-1 rounded-xs bg-[#1d140b] text-[#f4d794] font-bold uppercase tracking-wider shrink-0">
                     {isLoadingItem
                       ? 'Unsealing...'
                       : item.inspected
-                        ? `Open Report (${item.factTags.length} facts)`
+                        ? `Read (${item.factTags.length} Clues) →`
                         : isAuthenticated
-                          ? 'Inspect Exhibit →'
-                          : 'View Preview →'}
+                          ? 'Break Seal →'
+                          : 'Preview →'}
                   </span>
                 </div>
               </button>

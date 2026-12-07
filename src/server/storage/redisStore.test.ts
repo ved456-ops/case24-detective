@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { CASE_01_917 } from '../cases/case-01-917.ts';
+import { calculateDetectiveScore } from '../engine/scoring.ts';
 import { InMemoryDevvitRedisMock } from './mockRedis.ts';
 import {
   buildCaseRedisKeys,
@@ -181,5 +182,90 @@ void describe('Devvit Redis persistence store (mocked DevvitRedisClient)', () =>
 
     const state = await store.getState(CASE_01_917, 't2_player1');
     assert.equal(state.isLocked, true);
+  });
+
+  void it('persists and retrieves accusation submissions per user and handles malformed records safely', async () => {
+    const mock = new InMemoryDevvitRedisMock();
+    const store = createInvestigationStore(mock);
+
+    assert.equal(await store.getSubmission(CASE_01_917, 't2_player1'), null);
+
+    await store.recordEvidenceInspection(
+      CASE_01_917,
+      't2_player1',
+      'ev-forensics',
+      '2026-12-04T10:00:00.000Z'
+    );
+    await store.recordEvidenceInspection(
+      CASE_01_917,
+      't2_player1',
+      'ev-door-log',
+      '2026-12-04T10:01:00.000Z'
+    );
+    await store.recordContradictionDiscovery(
+      CASE_01_917,
+      't2_player1',
+      'c-alibi',
+      '2026-12-04T10:02:00.000Z'
+    );
+    await store.recordHintReveal(
+      CASE_01_917,
+      't2_player1',
+      'hint-1',
+      '2026-12-04T10:03:00.000Z'
+    );
+    const state = await store.incrementWrongLinkAttempts(
+      CASE_01_917,
+      't2_player1',
+      '2026-12-04T10:04:00.000Z'
+    );
+
+    const score = calculateDetectiveScore(
+      CASE_01_917,
+      {
+        suspectId: 'suspect-sarah',
+        evidenceIds: ['ev-forensics', 'ev-door-log'],
+      },
+      {
+        inspectedEvidenceIds: state.inspectedEvidenceIds,
+        discoveredContradictionIds: state.discoveredContradictionIds,
+        revealedHintIds: state.revealedHintIds,
+        wrongLinkAttempts: state.wrongLinkAttempts,
+      }
+    );
+
+    const saved = await store.recordAccusationSubmission(
+      CASE_01_917,
+      't2_player1',
+      {
+        suspectId: 'suspect-sarah',
+        evidenceIds: ['ev-forensics', 'ev-door-log'],
+      },
+      state,
+      score,
+      '2026-12-04T10:05:00.000Z'
+    );
+
+    assert.equal(saved.suspectId, 'suspect-sarah');
+    assert.deepEqual(saved.evidenceIds, ['ev-forensics', 'ev-door-log']);
+    assert.equal(saved.totalScore, score.totalScore);
+    assert.equal(saved.grade, score.grade);
+    assert.equal(saved.verdict, 'SOLVED');
+    assert.equal(saved.isCorrect, true);
+
+    const loaded = await store.getSubmission(CASE_01_917, 't2_player1');
+    assert.deepEqual(loaded, saved);
+
+    // Other users remain isolated
+    assert.equal(await store.getSubmission(CASE_01_917, 't2_other'), null);
+
+    // Malformed submission hash returns null safely
+    const corruptKeys = buildCaseRedisKeys('case-01-917', 't2_badsub');
+    await mock.hSet(corruptKeys.submission, {
+      suspectId: 'suspect-unknown',
+      evidenceId1: 'ev-forensics',
+      evidenceId2: 'ev-forensics',
+    });
+    assert.equal(await store.getSubmission(CASE_01_917, 't2_badsub'), null);
   });
 });

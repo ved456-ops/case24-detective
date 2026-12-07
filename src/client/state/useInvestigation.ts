@@ -27,6 +27,14 @@ export type InvestigationController = {
   submitSelectedContradiction: () => Promise<void>;
   clearInspectError: () => void;
   clearContradictionFeedback: () => void;
+  requestNextHint: () => Promise<void>;
+  clearHintError: () => void;
+  selectAccuseSuspect: (suspectId: string | null) => void;
+  toggleAccuseEvidence: (evidenceId: string) => void;
+  submitFinalAccusation: () => Promise<void>;
+  clearAccusationError: () => void;
+  loadLeaderboard: (offset?: number) => Promise<void>;
+  refreshLeaderboard: () => Promise<void>;
 };
 
 const toErrorDetails = (
@@ -61,6 +69,9 @@ export const useInvestigation = (
   const progressSeqRef = useRef(0);
   const inspectSeqRef = useRef(0);
   const contradictSeqRef = useRef(0);
+  const hintSeqRef = useRef(0);
+  const accuseSeqRef = useRef(0);
+  const leaderboardSeqRef = useRef(0);
 
   const stateRef = useRef(state);
   useEffect(() => {
@@ -109,9 +120,55 @@ export const useInvestigation = (
     }
   }, [apiClient]);
 
+  const loadLeaderboard = useCallback(
+    async (offset?: number) => {
+      const current = stateRef.current;
+      const targetOffset =
+        offset !== undefined ? Math.max(0, offset) : current.leaderboardOffset;
+      const targetLimit = current.leaderboardLimit;
+
+      const seq = ++leaderboardSeqRef.current;
+      dispatch({ type: 'LEADERBOARD_LOAD_START', offset: targetOffset });
+
+      try {
+        const response = await apiClient.getLeaderboard({
+          offset: targetOffset,
+          limit: targetLimit,
+        });
+        if (seq !== leaderboardSeqRef.current) {
+          return;
+        }
+        dispatch({ type: 'LEADERBOARD_LOAD_SUCCESS', payload: response });
+      } catch (error) {
+        if (seq !== leaderboardSeqRef.current) {
+          return;
+        }
+        const details = toErrorDetails(
+          error,
+          'Unable to load the detective leaderboard from the server.'
+        );
+        dispatch({ type: 'LEADERBOARD_LOAD_ERROR', message: details.message });
+      }
+    },
+    [apiClient]
+  );
+
+  const refreshLeaderboard = useCallback(async () => {
+    await loadLeaderboard(stateRef.current.leaderboardOffset);
+  }, [loadLeaderboard]);
+
   useEffect(() => {
     void reloadCase();
   }, [reloadCase]);
+
+  useEffect(() => {
+    if (
+      state.activeTab === 'leaderboard' &&
+      state.leaderboardStatus === 'idle'
+    ) {
+      void loadLeaderboard(0);
+    }
+  }, [state.activeTab, state.leaderboardStatus, loadLeaderboard]);
 
   const setActiveTab = useCallback((tab: InvestigationTab) => {
     dispatch({ type: 'SET_TAB', tab });
@@ -124,7 +181,7 @@ export const useInvestigation = (
   const inspectEvidenceItem = useCallback(
     async (evidenceId: string) => {
       const current = stateRef.current;
-      if (!current.isAuthenticated) {
+      if (!current.isAuthenticated || current.progress?.isLocked) {
         dispatch({ type: 'SELECT_EVIDENCE', evidenceId });
         return;
       }
@@ -277,6 +334,113 @@ export const useInvestigation = (
     dispatch({ type: 'CLEAR_CONTRADICT_FEEDBACK' });
   }, []);
 
+  const requestNextHint = useCallback(async () => {
+    const current = stateRef.current;
+    if (
+      !current.isAuthenticated ||
+      current.requestingHint ||
+      current.progress?.isLocked
+    ) {
+      return;
+    }
+
+    const maxHints = current.caseData?.metadata.maxHints ?? 3;
+    const currentLevel =
+      current.caseData?.revealedHints.length ??
+      current.progress?.hintsUsedCount ??
+      0;
+    const nextLevel = currentLevel + 1;
+    if (nextLevel > maxHints) {
+      return;
+    }
+
+    const seq = ++hintSeqRef.current;
+    dispatch({ type: 'HINT_REQUEST_START' });
+
+    try {
+      const response = await apiClient.requestHint(nextLevel);
+      if (seq !== hintSeqRef.current) {
+        return;
+      }
+      dispatch({ type: 'HINT_REQUEST_SUCCESS', payload: response });
+      void refreshProgress();
+    } catch (error) {
+      if (seq !== hintSeqRef.current) {
+        return;
+      }
+      const details = toErrorDetails(
+        error,
+        'Unable to unlock the next detective hint from the server.'
+      );
+      dispatch({ type: 'HINT_REQUEST_ERROR', error: details });
+      if (details.status === 409) {
+        void reloadCase();
+      }
+    }
+  }, [apiClient, refreshProgress, reloadCase]);
+
+  const clearHintError = useCallback(() => {
+    dispatch({ type: 'CLEAR_HINT_ERROR' });
+  }, []);
+
+  const selectAccuseSuspect = useCallback((suspectId: string | null) => {
+    dispatch({ type: 'SELECT_ACCUSE_SUSPECT', suspectId });
+  }, []);
+
+  const toggleAccuseEvidence = useCallback((evidenceId: string) => {
+    dispatch({ type: 'TOGGLE_ACCUSE_EVIDENCE', evidenceId });
+  }, []);
+
+  const submitFinalAccusation = useCallback(async () => {
+    const current = stateRef.current;
+    if (
+      current.submittingAccusation ||
+      current.finalVerdict !== null ||
+      !current.accuseSuspectId ||
+      current.accuseEvidenceIds.length !== 2
+    ) {
+      return;
+    }
+
+    const firstEvidence = current.accuseEvidenceIds[0];
+    const secondEvidence = current.accuseEvidenceIds[1];
+    if (!firstEvidence || !secondEvidence) {
+      return;
+    }
+
+    const seq = ++accuseSeqRef.current;
+    dispatch({ type: 'ACCUSE_START' });
+
+    try {
+      const response = await apiClient.submitAccusation(
+        current.accuseSuspectId,
+        [firstEvidence, secondEvidence]
+      );
+      if (seq !== accuseSeqRef.current) {
+        return;
+      }
+      dispatch({ type: 'ACCUSE_SUCCESS', payload: response });
+      void refreshProgress();
+      void loadLeaderboard(0);
+    } catch (error) {
+      if (seq !== accuseSeqRef.current) {
+        return;
+      }
+      const details = toErrorDetails(
+        error,
+        'Unable to submit your final accusation to the server.'
+      );
+      dispatch({ type: 'ACCUSE_ERROR', error: details });
+      if (details.status === 409) {
+        void reloadCase();
+      }
+    }
+  }, [apiClient, loadLeaderboard, refreshProgress, reloadCase]);
+
+  const clearAccusationError = useCallback(() => {
+    dispatch({ type: 'CLEAR_ACCUSE_ERROR' });
+  }, []);
+
   return {
     state,
     reloadCase,
@@ -292,5 +456,13 @@ export const useInvestigation = (
     submitSelectedContradiction,
     clearInspectError,
     clearContradictionFeedback,
+    requestNextHint,
+    clearHintError,
+    selectAccuseSuspect,
+    toggleAccuseEvidence,
+    submitFinalAccusation,
+    clearAccusationError,
+    loadLeaderboard,
+    refreshLeaderboard,
   };
 };

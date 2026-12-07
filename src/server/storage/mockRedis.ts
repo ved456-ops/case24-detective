@@ -1,4 +1,4 @@
-import type { SetOptions } from '@devvit/redis';
+import type { SetOptions, ZMember, ZRangeOptions } from '@devvit/redis';
 import type { DevvitRedisClient } from './redisStore.ts';
 
 /**
@@ -9,6 +9,7 @@ import type { DevvitRedisClient } from './redisStore.ts';
 export class InMemoryDevvitRedisMock implements DevvitRedisClient {
   readonly strings = new Map<string, string>();
   readonly hashes = new Map<string, Map<string, string>>();
+  readonly zsets = new Map<string, Map<string, number>>();
 
   async get(key: string): Promise<string | undefined> {
     return this.strings.get(key);
@@ -28,6 +29,18 @@ export class InMemoryDevvitRedisMock implements DevvitRedisClient {
     }
     this.strings.set(key, value);
     return 'OK';
+  }
+
+  async hGet(key: string, field: string): Promise<string | undefined> {
+    return this.hashes.get(key)?.get(field);
+  }
+
+  async hMGet(key: string, fields: string[]): Promise<(string | null)[]> {
+    const map = this.hashes.get(key);
+    return fields.map((field) => {
+      const value = map?.get(field);
+      return value !== undefined ? value : null;
+    });
   }
 
   async hGetAll(key: string): Promise<Record<string, string>> {
@@ -83,7 +96,79 @@ export class InMemoryDevvitRedisMock implements DevvitRedisClient {
     return next;
   }
 
+  private getSortedEntriesAsc(key: string): { member: string; score: number }[] {
+    const map = this.zsets.get(key);
+    if (!map) {
+      return [];
+    }
+    return [...map.entries()]
+      .map(([member, score]) => ({ member, score }))
+      .sort((a, b) => {
+        if (a.score !== b.score) {
+          return a.score - b.score;
+        }
+        return a.member < b.member ? -1 : a.member > b.member ? 1 : 0;
+      });
+  }
+
+  async zAdd(key: string, ...members: ZMember[]): Promise<number> {
+    let map = this.zsets.get(key);
+    if (!map) {
+      map = new Map<string, number>();
+      this.zsets.set(key, map);
+    }
+    let added = 0;
+    for (const item of members) {
+      if (!map.has(item.member)) {
+        added += 1;
+      }
+      map.set(item.member, item.score);
+    }
+    return added;
+  }
+
+  async zCard(key: string): Promise<number> {
+    return this.zsets.get(key)?.size ?? 0;
+  }
+
+  async zRank(key: string, member: string): Promise<number | undefined> {
+    const sorted = this.getSortedEntriesAsc(key);
+    const idx = sorted.findIndex((entry) => entry.member === member);
+    return idx === -1 ? undefined : idx;
+  }
+
+  async zRange(
+    key: string,
+    start: number | string,
+    stop: number | string,
+    options?: ZRangeOptions
+  ): Promise<{ member: string; score: number }[]> {
+    const sorted = this.getSortedEntriesAsc(key);
+    const ordered = options?.reverse ? [...sorted].reverse() : sorted;
+    const len = ordered.length;
+    if (len === 0) {
+      return [];
+    }
+
+    const startNum = typeof start === 'number' ? start : Number(start);
+    const stopNum = typeof stop === 'number' ? stop : Number(stop);
+
+    const normalizedStart = Math.max(0, startNum < 0 ? len + startNum : startNum);
+    const normalizedStop = Math.min(
+      len - 1,
+      stopNum < 0 ? len + stopNum : stopNum
+    );
+    if (normalizedStart > normalizedStop || normalizedStart >= len) {
+      return [];
+    }
+    return ordered.slice(normalizedStart, normalizedStop + 1);
+  }
+
   dumpAllKeys(): string[] {
-    return [...this.strings.keys(), ...this.hashes.keys()];
+    return [
+      ...this.strings.keys(),
+      ...this.hashes.keys(),
+      ...this.zsets.keys(),
+    ];
   }
 }
